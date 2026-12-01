@@ -2,8 +2,6 @@ package com.github.avbox.osc.ui.player
 
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,11 +33,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -60,11 +56,12 @@ private const val SEEK_STEP_MS = 10_000L
 
 private val PreviewPlayPauseBox = 40.dp
 
-private val SeekTrackHeight = 5.dp
-
-private val SeekThumbRadius = 6.dp
-
-private val SeekThumbRadiusActive = 9.dp
+// v1.36.0: Torres asked for the seek bar in the style of
+// the player he screenshotted — a thin line with the
+// current time at its left end and the duration at its
+// right end, and no thumb knob. The touch area stays
+// vs_30 tall; only the drawn line is thin.
+private val SeekTrackHeight = 2.5.dp
 
 // 诊断用：上一次实际绘制的进度比例，仅用于避免重复打印
 private var lastDrawnProgress = Float.NaN
@@ -95,23 +92,24 @@ fun PlayerBottomBar(
             )
             .padding(start = edge, end = edge, top = 10.dp, bottom = bottomPad)
     ) {
-        if (!state.previewMode) {
+        // v1.36.0: the "position / duration" pill that sat
+        // above the seek bar is gone — both times now flank
+        // the bar itself (see the seek row below). This row
+        // remains only for the net-speed pill.
+        if (!state.previewMode && state.netSpeedTopRightVisible && state.netSpeedTopRight.isNotBlank()) {
             Box(
                 Modifier
                     .fillMaxWidth()
                     .padding(bottom = 4.dp)
             ) {
-                PlayerTimePill(state = state, modifier = Modifier.align(Alignment.CenterStart))
-                if (state.netSpeedTopRightVisible && state.netSpeedTopRight.isNotBlank()) {
-                    PlayerInfoPill(modifier = Modifier.align(Alignment.CenterEnd)) {
-                        Text(
-                            text = state.netSpeedTopRight,
-                            color = Color.White,
-                            fontSize = playerTextSize(R.dimen.ts_20),
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                        )
-                    }
+                PlayerInfoPill(modifier = Modifier.align(Alignment.CenterEnd)) {
+                    Text(
+                        text = state.netSpeedTopRight,
+                        color = Color.White,
+                        fontSize = playerTextSize(R.dimen.ts_20),
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -136,26 +134,25 @@ fun PlayerBottomBar(
                 PreviewPlayPauseButton(state, actions)
             }
 
-            if (state.previewMode) {
-                CurrentTimeText(state)
-            }
+            // v1.36.0: current time at the bar's left end,
+            // duration at its right end — in fullscreen mode
+            // too, not just preview mode.
+            CurrentTimeText(state)
             PlayerSeekRow(
                 state = state,
                 actions = actions,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = if (state.previewMode) 8.dp else 0.dp),
+                    .padding(horizontal = 8.dp),
             )
-            if (state.previewMode) {
-                Text(
-                    text = stringForTime(state.duration),
-                    color = Color.White,
-                    fontSize = playerTextSize(R.dimen.ts_20),
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    modifier = Modifier.widthIn(min = 48.dp),
-                )
-            }
+            Text(
+                text = stringForTime(state.duration),
+                color = Color.White,
+                fontSize = playerTextSize(R.dimen.ts_20),
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                modifier = Modifier.widthIn(min = 48.dp),
+            )
         }
 
         if (!state.previewMode) {
@@ -334,22 +331,6 @@ private fun PlayerInfoPill(modifier: Modifier = Modifier, content: @Composable R
 }
 
 @Composable
-private fun PlayerTimePill(state: PlayerUiState, modifier: Modifier = Modifier) {
-    PlayerInfoPill(modifier) { TimeRangeText(state) }
-}
-
-@Composable
-private fun TimeRangeText(state: PlayerUiState) {
-    Text(
-        text = stringForTime(state.seekPreviewOrPosition) + " / " + stringForTime(state.duration),
-        color = Color.White,
-        fontSize = playerTextSize(R.dimen.ts_20),
-        fontWeight = FontWeight.Medium,
-        maxLines = 1,
-    )
-}
-
-@Composable
 private fun CurrentTimeText(state: PlayerUiState, modifier: Modifier = Modifier) {
     Text(
         text = stringForTime(state.seekPreviewOrPosition),
@@ -390,18 +371,6 @@ private fun PlayerSeekRow(
 ) {
     var draggingLocal by remember { mutableStateOf(false) }
     var dragProgress by remember { mutableStateOf(0f) }
-
-    val thumbActive = draggingLocal || state.dragging
-    val density = LocalDensity.current
-    val thumbRadiusDp = animateFloatAsState(
-        targetValue = if (thumbActive) SeekThumbRadiusActive.value else SeekThumbRadius.value,
-        animationSpec = tween(
-            durationMillis = if (thumbActive) PLAYER_IN_MS else PLAYER_OUT_MS,
-            easing = if (thumbActive) PLAYER_ENTER_EASING else PLAYER_EXIT_EASING,
-        ),
-        label = "seekThumbRadius",
-    ).value
-    val thumbRadiusPx = with(density) { thumbRadiusDp.dp.toPx() }
 
     var seekModifier = modifier
         .height(playerDim(R.dimen.vs_30))
@@ -504,14 +473,8 @@ private fun PlayerSeekRow(
                 cornerRadius = corner,
             )
         }
-        val thumbRadius = thumbRadiusPx
-        val thumbCenter = Offset(size.width * (progress / SEEK_MAX), centerY)
-        drawCircle(Color.White, radius = thumbRadius, center = thumbCenter)
-        drawCircle(
-            Color.White.copy(alpha = 0.55f),
-            radius = thumbRadius,
-            center = thumbCenter,
-            style = Stroke(width = 2.dp.toPx()),
-        )
+        // v1.36.0: no thumb knob — the played line simply
+        // ends at the current position, as in the
+        // screenshot Torres sent.
     }
 }
