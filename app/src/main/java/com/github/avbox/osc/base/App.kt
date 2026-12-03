@@ -16,6 +16,8 @@ import com.github.avbox.osc.music.MusicWarmStart
 import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.server.ControlManager
 import com.github.avbox.osc.util.AppContextHolder
+import com.github.avbox.osc.music.MusicCrashLog
+import com.github.avbox.osc.util.DefaultConfig
 import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.AppForeground
 import com.github.avbox.osc.util.EpgUtil
@@ -54,6 +56,20 @@ class App : Application() {
         instance = this
         AppContextHolder.install(this)
         AppForeground.install(this)
+        // v1.36.1 crash evidence for the whole app: MusicCrashLog was
+        // only installed from the music player Activity/service, so it
+        // never ran on the video/home path, and its trace went to
+        // internal filesDir only. Install here so a home-content crash
+        // (2026-12-02, 17RIP[py]) leaves a retrievable trace. The
+        // "app start" line proves which build wrote the file.
+        // Installed BEFORE BootGuard so both handlers chain:
+        // BootGuard captures this handler as its `previous`.
+        MusicCrashLog.install(this)
+        MusicCrashLog.log(
+            this,
+            "app start " + (DefaultConfig.appVersionName(this)
+                .takeIf { !it.isNullOrEmpty() } ?: "?"),
+        )
         BootGuard.install()
         // Warm the remembered music source in the background so
         // the music tab opens ready instead of loading on entry.
