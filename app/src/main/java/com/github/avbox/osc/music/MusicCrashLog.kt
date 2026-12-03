@@ -38,7 +38,8 @@ object MusicCrashLog {
         synchronized(this) {
             if (installed) return
             installed = true
-            val filesDir = context.applicationContext.filesDir
+            val appContext = context.applicationContext
+            val filesDir = appContext.filesDir
             val previous = Thread.getDefaultUncaughtExceptionHandler()
             Thread.setDefaultUncaughtExceptionHandler { thread, error ->
                 try {
@@ -49,10 +50,21 @@ object MusicCrashLog {
                         "yyyy-MM-dd HH:mm:ss.SSS",
                         Locale.US,
                     ).format(Date())
-                    appendTo(
-                        File(filesDir, LOG_FILE_NAME),
-                        "==== $stamp thread=${thread.name} ====\n$trace\n",
-                    )
+                    val entry = "==== $stamp thread=${thread.name} ====\n$trace\n"
+                    appendTo(File(filesDir, LOG_FILE_NAME), entry)
+                    // v1.36.1: also write the trace to the app-specific
+                    // external files dir, so the user can pull it off
+                    // the phone without root (same copy log() already
+                    // writes). The internal copy alone was unreachable
+                    // for the 2026-12-02 home-content crash.
+                    try {
+                        appContext.getExternalFilesDir(null)?.let { external ->
+                            appendTo(File(external, LOG_FILE_NAME), entry)
+                        }
+                    } catch (t: Throwable) {
+                        // External copy is best effort; the internal
+                        // copy above is already written.
+                    }
                 } catch (t: Throwable) {
                     // Logging must never mask or alter the original crash.
                 }
