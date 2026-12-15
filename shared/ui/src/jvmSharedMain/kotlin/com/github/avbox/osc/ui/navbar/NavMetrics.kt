@@ -13,7 +13,8 @@ object NavMetrics {
     // 可用宽封顶（可用宽 - 搜索圆钮 - 间距），窄屏槽宽自适应收缩、不与搜索钮重叠
     const val SLOT_MAIN_DP = 46
 
-    const val SEARCH_BUTTON_DP = 56
+    // 搜索圆钮直径与胶囊高度（BAR_CROSS_DP）一致，上下对齐成一套（官方 1.4.3 样式）
+    const val SEARCH_BUTTON_DP = BAR_CROSS_DP
 
     const val SEARCH_GAP_DP = 12
 

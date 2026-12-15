@@ -322,7 +322,7 @@ fun FloatingNavBar(
                     onDrawSurface = { drawRect(containerColor) }
                 )
                 .then(interactiveHighlight?.modifier ?: Modifier)
-                .crossAxisSize(axis, 64.dp)
+                .crossAxisSize(axis, NavMetrics.BAR_CROSS_DP.dp)
                 .mainAxisStretch(axis)
                 .padding(4.dp),
             horizontalContent = {

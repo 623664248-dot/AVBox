@@ -125,7 +125,8 @@ private fun DockSearchButton(onClick: () -> Unit) {
             imageVector = Icons.Filled.Search,
             contentDescription = stringResource(Res.string.common_search),
             tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(26.dp),
+            // 放大镜约占圆钮直径 40%，与官方比例接近
+            modifier = Modifier.size((NavMetrics.SEARCH_BUTTON_DP * 0.4f).dp),
         )
     }
 }
