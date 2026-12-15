@@ -16,7 +16,10 @@ import androidx.compose.ui.graphics.toArgb
 import com.github.avbox.osc.util.KVKeys
 import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
+import com.github.avbox.osc.util.DefaultThemeSeedArgb
 import com.github.avbox.osc.util.KV
+import com.github.avbox.osc.util.ThemeMode
+import com.github.avbox.osc.util.ThemeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
@@ -30,7 +33,7 @@ object AppThemeState {
     private fun load(): ThemeConfig = ThemeConfig(
         source = KV.get(KVKeys.THEME_SOURCE, ThemeSource.SYSTEM),
         mode = KV.get(KVKeys.THEME_MODE, ThemeMode.FOLLOW_SYSTEM),
-        seedArgb = KV.get(KVKeys.THEME_SEED, DefaultSeedArgb),
+        seedArgb = KV.get(KVKeys.THEME_SEED, DefaultThemeSeedArgb),
         style = runCatching { PaletteStyle.valueOf(KV.get(KVKeys.THEME_PALETTE_STYLE, "")) }
             .getOrDefault(DefaultPaletteStyle),
         pureBlack = KV.get(KVKeys.THEME_PURE_BLACK, false),

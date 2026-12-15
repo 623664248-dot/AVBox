@@ -51,7 +51,7 @@ import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.ui.base.BaseActivity
 import com.github.avbox.osc.ui.components.SheetHostScaffold
 import com.github.avbox.osc.ui.theme.AVBoxTheme
-import com.github.avbox.osc.ui.theme.enableTransparentEdgeToEdge
+import com.github.avbox.osc.ui.enableTransparentEdgeToEdge
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.PermissionHelper
 import java.io.File

@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.music
 
+import com.github.avbox.shared.ui.resources.*
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -293,7 +294,7 @@ private fun MusicTopBar(sourceName: String, onBack: () -> Unit) {
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TopBarActionBox(R.drawable.ic_arrow_left, stringResource(R.string.common_back), onClick = onBack)
+        TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(R.string.common_back), onClick = onBack)
         if (sourceName.isNotEmpty()) {
             Spacer(Modifier.weight(1f))
             MusicSourcePill(sourceName)

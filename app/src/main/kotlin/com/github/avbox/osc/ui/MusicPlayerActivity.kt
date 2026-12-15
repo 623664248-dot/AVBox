@@ -123,6 +123,7 @@ class MusicPlayerActivity : BaseActivity(), PlaybackPage {
                 SheetHostScaffold {
                     MusicPlayerScreen(
                         state = ui,
+                        onBack = { finish() },
                         onTogglePlay = { togglePlay() },
                         onPrevious = { host.playPrevious() },
                         onNext = { host.playNext(false) },

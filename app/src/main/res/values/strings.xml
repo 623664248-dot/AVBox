@@ -128,4 +128,7 @@
     <string name="music_voice_error">语音识别失败，请重试</string>
     <string name="music_voice_search">语音搜歌</string>
     <string name="music_voice_unavailable">本机没有可用的语音识别服务</string>
+    <string name="music_queue_selected_playlist_count">已选 %1$d 个</string>
+    <string name="music_playlist_count">%1$d 首</string>
+    <string name="music_delete_selected_playlists_confirm">删除所选 %1$d 个歌单？</string>
 </resources>
