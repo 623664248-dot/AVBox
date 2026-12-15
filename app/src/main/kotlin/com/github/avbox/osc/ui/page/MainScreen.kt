@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationItemDefaults
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -107,7 +107,7 @@ private enum class AppTab(val labelRes: StringResource, val icon: DrawableResour
 
 /** 非玻璃回退栏同款：全标签常显、选中变蓝、无指示器背景。 */
 @Composable
-private fun dockItemColors() = NavigationBarItemDefaults.colors(
+private fun dockItemColors() = NavigationItemDefaults.colors(
     selectedIconColor = Color(0xFF4A90E2),
     selectedTextColor = Color(0xFF4A90E2),
     indicatorColor = Color.Transparent,
