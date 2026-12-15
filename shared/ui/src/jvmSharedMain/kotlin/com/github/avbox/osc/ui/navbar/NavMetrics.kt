@@ -9,7 +9,8 @@ object NavMetrics {
 
     const val BAR_CROSS_DP = 64
 
-    const val SLOT_MAIN_DP = 56
+    // 6 槽位（5 页签 + 直播 action）：52*6+8=320dp，加容器左右 16dp 边距共 352dp，竖屏不溢出
+    const val SLOT_MAIN_DP = 52
 
     const val FLOATING_OVERLAY_DP = BAR_CROSS_DP + MARGIN_DP
 

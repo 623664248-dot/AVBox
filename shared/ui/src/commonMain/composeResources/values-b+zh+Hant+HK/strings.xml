@@ -91,6 +91,7 @@
     <string name="tab_following">追劇</string>
     <string name="tab_music">音樂</string>
     <string name="tab_mine">我的</string>
+    <string name="tab_settings">設定</string>
     <string name="following_empty">暫無追劇</string>
     <string name="window_minimize">最小化</string>
     <string name="window_maximize">最大化</string>
