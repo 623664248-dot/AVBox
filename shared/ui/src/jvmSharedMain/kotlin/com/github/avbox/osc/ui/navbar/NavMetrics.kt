@@ -9,8 +9,8 @@ object NavMetrics {
 
     const val BAR_CROSS_DP = 64
 
-    // 6 槽位（5 页签 + 直播 action）：46*6+8=284dp 胶囊 + 12dp 间距 + 56dp 搜索圆钮
-    // + 容器左右各 12dp 边距 = 376dp，竖屏不溢出（官方 5 槽位，音乐保留故 6 槽位略窄）
+    // 6 槽位（5 页签 + 直播 action）理想胶囊宽 46*6+8=284dp；实际宽在 MainScreen 按
+    // 可用宽封顶（可用宽 - 搜索圆钮 - 间距），窄屏槽宽自适应收缩、不与搜索钮重叠
     const val SLOT_MAIN_DP = 46
 
     const val SEARCH_BUTTON_DP = 56

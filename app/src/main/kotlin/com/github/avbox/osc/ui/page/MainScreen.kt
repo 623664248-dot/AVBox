@@ -7,6 +7,7 @@ import android.content.Intent
 import android.os.Build
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,8 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -111,8 +114,10 @@ private fun DockSearchButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(NavMetrics.SEARCH_BUTTON_DP.dp)
+            .shadow(4.dp, CircleShape)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -375,19 +380,26 @@ private fun MainContent() {
                     if (navAxis == NavAxis.Horizontal) {
                         // 官方 1.4.3 dock：左侧胶囊按槽位自适应靠左，右侧独立搜索圆钮靠右
                         val slotCount = glassTabs.size + if (navLiveHidden) 0 else 1
-                        Row(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .windowInsetsPadding(WindowInsets.navigationBars)
                                 .padding(horizontal = 12.dp)
                                 .padding(bottom = NavMetrics.MARGIN_DP.dp),
-                            verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            // 胶囊宽按可用宽封顶：固定 284dp + 搜索钮 + 边距在窄屏（≤364dp）溢出重叠，
+                            // 故取 min(理想宽, 可用宽 - 搜索钮 - 间距)，槽宽随之自适应、标签不截断
+                            val capsuleWidth = minOf(
+                                (NavMetrics.SLOT_MAIN_DP * slotCount + 8).dp,
+                                maxWidth - NavMetrics.SEARCH_BUTTON_DP.dp - NavMetrics.SEARCH_GAP_DP.dp,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                             FloatingNavBar(
-                                modifier = Modifier.width(
-                                    (NavMetrics.SLOT_MAIN_DP * slotCount + 8).dp
-                                ),
+                                modifier = Modifier.width(capsuleWidth),
                                 backdrop = liquidBackdrop,
                                 axis = navAxis,
                                 selectedTabIndex = { pagerState.targetPage },
@@ -400,6 +412,7 @@ private fun MainContent() {
                             )
                             Spacer(modifier = Modifier.weight(1f))
                             DockSearchButton(onClick = { PageRoute.SEARCH.start(context) })
+                            }
                         }
                     } else {
                         Box(
