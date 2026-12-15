@@ -7,6 +7,14 @@ import android.content.Intent
 import android.os.Build
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -62,6 +70,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.R
 import com.github.avbox.osc.server.ControlManager
 import com.github.avbox.osc.ui.LivePlayActivity
+import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.LocalTopBarGlassPauseRecording
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
@@ -94,6 +103,36 @@ private enum class AppTab(val labelRes: StringResource, val icon: DrawableResour
     FOLLOWING(Res.string.tab_following, Res.drawable.ic_tab_following),
     MUSIC(Res.string.tab_music, Res.drawable.ic_tab_music),
     SETTINGS(Res.string.tab_settings, Res.drawable.ic_tab_mine),
+}
+
+/** 非玻璃回退栏同款：全标签常显、选中变蓝、无指示器背景。 */
+@Composable
+private fun dockItemColors() = NavigationBarItemDefaults.colors(
+    selectedIconColor = Color(0xFF4A90E2),
+    selectedTextColor = Color(0xFF4A90E2),
+    indicatorColor = Color.Transparent,
+    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** 官方 1.4.3 dock 右侧独立圆形搜索按钮：深灰圆底 + 放大镜，打开现有搜索页。 */
+@Composable
+private fun DockSearchButton(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(NavMetrics.SEARCH_BUTTON_DP.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Search,
+            contentDescription = stringResource(Res.string.common_search),
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(26.dp),
+        )
+    }
 }
 
 @Composable
@@ -267,7 +306,8 @@ private fun MainContent() {
                                                     contentDescription = null,
                                                 )
                                             },
-                                            label = null,
+                                            label = { Text(liveActionItem.label) },
+                                            colors = dockItemColors(),
                                         )
                                     }
                                     val selected = pagerState.targetPage == index
@@ -280,11 +320,8 @@ private fun MainContent() {
                                                 contentDescription = stringResource(tab.labelRes),
                                             )
                                         },
-                                        label = if (selected) {
-                                            { Text(stringResource(tab.labelRes)) }
-                                        } else {
-                                            null
-                                        },
+                                        label = { Text(stringResource(tab.labelRes)) },
+                                        colors = dockItemColors(),
                                     )
                                 }
                             }
@@ -341,33 +378,55 @@ private fun MainContent() {
                                 .background(Brush.verticalGradient(0f to Color.Transparent, 1f to scrimColor)),
                         )
                     }
-                    Box(
-                        modifier = if (navAxis == NavAxis.Horizontal) {
-                            Modifier
+                    if (navAxis == NavAxis.Horizontal) {
+                        // 官方 1.4.3 dock：左侧胶囊按槽位自适应靠左，右侧独立搜索圆钮靠右
+                        val slotCount = glassTabs.size + if (navLiveHidden) 0 else 1
+                        Row(
+                            modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .fillMaxWidth()
                                 .windowInsetsPadding(WindowInsets.navigationBars)
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = NavMetrics.MARGIN_DP.dp)
-                        } else {
-                            Modifier
+                                .padding(horizontal = 12.dp)
+                                .padding(bottom = NavMetrics.MARGIN_DP.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            FloatingNavBar(
+                                modifier = Modifier.width(
+                                    (NavMetrics.SLOT_MAIN_DP * slotCount + 8).dp
+                                ),
+                                backdrop = liquidBackdrop,
+                                axis = navAxis,
+                                selectedTabIndex = { pagerState.targetPage },
+                                onTabSelected = selectTab,
+                                tabs = glassTabs,
+                                config = liquidGlassConfig,
+                                interactive = { true },
+                                actionItem = if (navLiveHidden) null else liveActionItem,
+                                onActionClick = openLive,
+                            )
+                            Spacer(modifier = Modifier.weight(1f))
+                            DockSearchButton(onClick = { PageRoute.SEARCH.start(context) })
+                        }
+                    } else {
+                        Box(
+                            modifier = Modifier
                                 .align(Alignment.CenterStart)
                                 .windowInsetsPadding(WindowInsets.systemBars)
                                 .padding(vertical = 16.dp)
-                                .padding(start = NavMetrics.MARGIN_DP.dp)
-                        },
-                    ) {
-                        FloatingNavBar(
-                            backdrop = liquidBackdrop,
-                            axis = navAxis,
-                            selectedTabIndex = { pagerState.targetPage },
-                            onTabSelected = selectTab,
-                            tabs = glassTabs,
-                            config = liquidGlassConfig,
-                            interactive = { true },
-                            actionItem = if (navLiveHidden) null else liveActionItem,
-                            onActionClick = openLive,
-                        )
+                                .padding(start = NavMetrics.MARGIN_DP.dp),
+                        ) {
+                            FloatingNavBar(
+                                backdrop = liquidBackdrop,
+                                axis = navAxis,
+                                selectedTabIndex = { pagerState.targetPage },
+                                onTabSelected = selectTab,
+                                tabs = glassTabs,
+                                config = liquidGlassConfig,
+                                interactive = { true },
+                                actionItem = if (navLiveHidden) null else liveActionItem,
+                                onActionClick = openLive,
+                            )
+                        }
                     }
                 }
                 if (surfaceNavVisible && railMode) {

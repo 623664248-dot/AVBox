@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -35,19 +34,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -60,15 +55,11 @@ import com.github.avbox.osc.ui.theme.LiquidGlassConfig
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
-import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -145,13 +136,11 @@ fun FloatingNavBar(
     val isBlurEnabled = config.navbarEnabled
     val isHorizontal = axis == NavAxis.Horizontal
 
-    val accentColor = MaterialTheme.colorScheme.primary
     val solidColor = solidContainerColor ?: MaterialTheme.colorScheme.surfaceContainer
     val containerColor = (if (isBlurEnabled) MaterialTheme.colorScheme.surfaceContainer else solidColor).copy(
         alpha = if (isBlurEnabled) 0.4f * config.containerAlphaScale else 1f
     )
 
-    val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
     val animationScope = rememberCoroutineScope()
@@ -360,83 +349,7 @@ fun FloatingNavBar(
             },
         )
 
-        CompositionLocalProvider(
-            LocalNavTabScale provides {
-                if (isBlurEnabled) {
-                    lerp(1f, 1.2f, dampedDragAnimation.pressProgress)
-                } else {
-                    1f
-                }
-            }
-        ) {
-            NavContainer(
-                axis = axis,
-                modifier = Modifier
-                    .clearAndSetSemantics {}
-                    .alpha(0f)
-                    .layerBackdrop(tabsBackdrop)
-                    .graphicsLayer { setMainAxisTranslation(axis, panelOffset) }
-                    .drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { continuousCapsule() },
-                        effects = {
-                            if (isBlurEnabled) {
-                                val progress = dampedDragAnimation.pressProgress
-                                colorControls(
-                                    brightness = config.contentBrightness,
-                                    contrast = config.contentContrast,
-                                    saturation = config.contentSaturation,
-                                )
-                                blur(config.blurDp.dp.toPx())
-                                lens(
-                                    config.distortionDp.dp.toPx() * progress,
-                                    config.distortionDp.dp.toPx() * progress
-                                )
-                            }
-                        },
-                        highlight = {
-                            val progress = dampedDragAnimation.pressProgress
-                            Highlight.Default.copy(alpha = if (isBlurEnabled) progress else 0f)
-                        },
-                        onDrawSurface = { drawRect(containerColor) }
-                    )
-                    .then(interactiveHighlight?.modifier ?: Modifier)
-                    .crossAxisSize(axis, 56.dp)
-                    .mainAxisStretch(axis)
-                    .mainAxisPadding(axis, 4.dp)
-                    .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
-                horizontalContent = {
-                    NavSlotsRow(
-                        tabs = tabs,
-                        actionItem = actionItem,
-                        actionSlot = actionSlot,
-                        selectedTabIndex = selectedTabIndex,
-                        onTabSelected = onTabSelected,
-                        onActionClick = onActionClick,
-                        interactive = interactive,
-                    )
-                },
-                verticalContent = {
-                    NavSlotsColumn(
-                        tabs = tabs,
-                        actionItem = actionItem,
-                        actionSlot = actionSlot,
-                        selectedTabIndex = selectedTabIndex,
-                        onTabSelected = onTabSelected,
-                        onActionClick = onActionClick,
-                        interactive = interactive,
-                    )
-                },
-            )
-        }
-
         if (slotStridePx > 0f) {
-        val indicatorBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
-        val indicatorTint = if (isLightTheme) {
-            Color.Black.copy(alpha = 0.1f)
-        } else {
-            Color.White.copy(alpha = 0.1f)
-        }
         Box(
             Modifier
                 .mainAxisPadding(axis, 4.dp)
@@ -453,60 +366,7 @@ fun FloatingNavBar(
                 }
                 .then(interactiveHighlight?.gestureModifier ?: Modifier)
                 .then(dampedDragAnimation.modifier)
-                .then(
-                    if (isBlurEnabled) {
-                        Modifier.drawBackdrop(
-                            backdrop = indicatorBackdrop,
-                            shape = { continuousCapsule() },
-                            effects = {
-                                if (isBlurEnabled) {
-                                    val progress = dampedDragAnimation.pressProgress
-                                    lens(10f.dp.toPx() * progress, 14f.dp.toPx() * progress, true)
-                                }
-                            },
-                            highlight = {
-                                val progress = dampedDragAnimation.pressProgress
-                                Highlight.Default.copy(alpha = if (isBlurEnabled) progress else 0f)
-                            },
-                            shadow = {
-                                val progress = dampedDragAnimation.pressProgress
-                                Shadow(alpha = if (isBlurEnabled) progress else 0f)
-                            },
-                            innerShadow = {
-                                val progress = dampedDragAnimation.pressProgress
-                                InnerShadow(
-                                    radius = 8f.dp * progress,
-                                    alpha = if (isBlurEnabled) progress else 0f
-                                )
-                            },
-                            layerBlock = {
-                                scaleX = dampedDragAnimation.scaleX
-                                scaleY = dampedDragAnimation.scaleY
-                                val velocity = dampedDragAnimation.velocity / 10f
-                                val stretch = 1f - (velocity * 0.75f).fastCoerceIn(-0.2f, 0.2f)
-                                val squash = 1f - (velocity * 0.25f).fastCoerceIn(-0.2f, 0.2f)
-                                if (isHorizontal) {
-                                    scaleX /= stretch
-                                    scaleY *= squash
-                                } else {
-                                    scaleY /= stretch
-                                    scaleX *= squash
-                                }
-                            },
-                            onDrawSurface = {
-                                val progress = if (isBlurEnabled) dampedDragAnimation.pressProgress else 0f
-                                drawRect(
-                                    if (isLightTheme) Color.Black.copy(0.1f)
-                                    else Color.White.copy(0.1f),
-                                    alpha = 1f - progress
-                                )
-                                drawRect(Color.Black.copy(alpha = 0.03f * progress))
-                            }
-                        )
-                    } else {
-                        Modifier.background(color = indicatorTint, shape = continuousCapsule())
-                    },
-                )
+                // 官方样式无选中背景圆/指示器块：此 Box 仅保留拖拽切换手势，不绘制
                 .crossAxisSize(axis, 56.dp)
                 .mainAxisLength(
                     axis,
@@ -597,10 +457,11 @@ private fun NavTabItem(
     role: Role = Role.Tab,
 ) {
     val scale = LocalNavTabScale.current
-    val iconColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
-    val textColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.onSurfaceVariant
+    // 官方 1.4.3 dock：选中仅变蓝、无背景指示器；未选中浅灰白
+    val selectedColor = Color(0xFF4A90E2)
+    val unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val iconColor = if (selected) selectedColor else unselectedColor
+    val textColor = if (selected) selectedColor else unselectedColor
     Column(
         modifier = modifier
             .clip(continuousCapsule())
@@ -623,15 +484,14 @@ private fun NavTabItem(
             painter = painterResource(tab.iconRes),
             contentDescription = null,
             tint = iconColor,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(22.dp)
         )
-        if (selected) {
-            Text(
-                text = tab.label,
-                style = MaterialTheme.typography.labelSmall,
-                color = textColor,
-                maxLines = 1
-            )
-        }
+        // 官方样式：全部页签文字常显
+        Text(
+            text = tab.label,
+            style = MaterialTheme.typography.labelSmall,
+            color = textColor,
+            maxLines = 1
+        )
     }
 }
