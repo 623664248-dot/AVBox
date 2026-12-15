@@ -91,7 +91,7 @@ import org.jetbrains.compose.resources.stringResource
 private enum class AppTab(val labelRes: StringResource, val icon: DrawableResource) {
     HOME(Res.string.tab_home, Res.drawable.ic_tab_home),
     RECORDS(Res.string.tab_records, Res.drawable.ic_tab_records),
-    FOLLOWING(Res.string.tab_following, Res.drawable.ic_tab_following),
+    FOLLOWING(Res.string.tab_music, Res.drawable.ic_tab_music),
     SETTINGS(Res.string.tab_mine, Res.drawable.ic_tab_mine),
 }
 
@@ -320,7 +320,7 @@ private fun MainContent() {
                                 when (AppTab.entries[page]) {
                                     AppTab.HOME -> HomePage(homeViewModel, pageContentPadding)
                                     AppTab.RECORDS -> RecordsPageHost(contentPadding = pageContentPadding)
-                                    AppTab.FOLLOWING -> FollowingPageHost(contentPadding = pageContentPadding)
+                                    AppTab.FOLLOWING -> MusicPage(contentPadding = pageContentPadding)
                                     AppTab.SETTINGS -> SettingsPageHost(contentPadding = pageContentPadding)
                                 }
                             }

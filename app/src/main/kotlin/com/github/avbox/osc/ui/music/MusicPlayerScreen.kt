@@ -1,9 +1,10 @@
 package com.github.avbox.osc.ui.music
 
 import androidx.compose.animation.animateColorAsState
-
-
-
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -12,7 +13,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
-
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -20,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,12 +32,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.annotation.DrawableRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
@@ -59,7 +62,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -70,7 +73,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,23 +87,13 @@ import com.github.avbox.osc.R
 import com.github.avbox.osc.ui.player.CastSheet
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.ImagePalette
-import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalTopBarGlassBackdrop
 import com.github.avbox.osc.ui.components.PosterBackdrop
 import com.github.avbox.osc.ui.components.ScallopShape
-import com.github.avbox.osc.ui.components.SettingsCard
-import com.github.avbox.osc.ui.components.SettingsOptionRow
-import com.github.avbox.osc.ui.components.SheetHeightFraction
-import com.github.avbox.osc.ui.components.motionEffectsSpec
-import com.github.avbox.osc.ui.components.optionCardPosition
-import com.github.avbox.osc.ui.components.pressScale
-import com.github.avbox.osc.ui.platform.navigationBarInsetsIgnoringVisibility
+import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.player.PlayerTipState
-import com.github.avbox.osc.ui.theme.LocalThemeConfig
-import com.github.avbox.osc.ui.theme.customScheme
-import com.github.avbox.osc.ui.theme.isDark
-import com.github.avbox.osc.ui.theme.isSystemDarkTheme
-import com.github.avbox.shared.ui.resources.*
+import com.github.avbox.osc.ui.theme.AppThemeState
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.Dispatchers
@@ -107,12 +101,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.sin
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 fun MusicPlayerScreen(
     state: MusicPlayerState,
+    onBack: () -> Unit,
     onTogglePlay: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -124,11 +117,10 @@ fun MusicPlayerScreen(
 ) {
     var queueVisible by remember { mutableStateOf(false) }
     var seed by remember { mutableStateOf<Int?>(null) }
-    val themeConfig = LocalThemeConfig.current
-    val darkTheme = themeConfig.isDark(isSystemDarkTheme())
+    val darkTheme = AppThemeState.isDark(isSystemInDarkTheme())
     val colorScheme = seed?.let { argb ->
         remember(argb, darkTheme) {
-            customScheme(argb, darkTheme, themeConfig.style)
+            AppThemeState.customScheme(argb, darkTheme, AppThemeState.config.style)
         }
     } ?: MaterialTheme.colorScheme
 
@@ -145,6 +137,13 @@ fun MusicPlayerScreen(
                     .statusBarsPadding()
                     .navigationBarsPadding(),
             ) {
+                CompositionLocalProvider(LocalTopBarGlassBackdrop provides backdrop) {
+                    MusicTopBar(
+                        sourceName = state.sourceName,
+                        onBack = onBack,
+                    )
+                }
+
                 BoxWithConstraints(
                     modifier = Modifier
                         .weight(1f)
@@ -219,11 +218,10 @@ fun MusicPlayerScreen(
         if (queueVisible) {
             AVBoxBottomSheet(
                 onDismissRequest = { queueVisible = false },
-                title = stringResource(Res.string.music_queue),
+                title = stringResource(R.string.music_queue),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 isScrollable = false,
-                modifier = Modifier.fillMaxHeight(SheetHeightFraction),
             ) {
-                val dismissAnimated = LocalSheetDismiss.current
                 val queueListState = rememberLazyListState()
                 LaunchedEffect(Unit) {
                     if (state.queueIndex in state.queue.indices) {
@@ -234,26 +232,42 @@ fun MusicPlayerScreen(
                     state = queueListState,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = navigationBarInsetsIgnoringVisibility()
-                            .asPaddingValues()
-                            .calculateBottomPadding() + 16.dp,
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                        .heightIn(max = 420.dp),
+                    contentPadding = PaddingValues(bottom = 16.dp),
                 ) {
                     itemsIndexed(state.queue) { index, name ->
-                        SettingsCard(position = optionCardPosition(index, state.queue.size)) {
-                            SettingsOptionRow(
-                                title = name.ifEmpty { stringResource(Res.string.music_song_index, index + 1) },
-                                selected = index == state.queueIndex,
-                                onClick = {
-                                    dismissAnimated()
+                        val current = index == state.queueIndex
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    queueVisible = false
                                     onSelectQueue(index)
+                                }
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = name.ifEmpty { stringResource(R.string.music_song_index, index + 1) },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (current) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
                                 },
+                                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
                             )
+                            if (current) {
+                                Icon(
+                                    imageVector = Icons.Filled.PlayArrow,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -272,6 +286,42 @@ private fun MusicCastOverlay(state: MusicPlayerState) {
 }
 
 @Composable
+private fun MusicTopBar(sourceName: String, onBack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TopBarActionBox(R.drawable.ic_arrow_left, stringResource(R.string.common_back), onClick = onBack)
+        if (sourceName.isNotEmpty()) {
+            Spacer(Modifier.weight(1f))
+            MusicSourcePill(sourceName)
+        }
+    }
+}
+
+@Composable
+private fun MusicSourcePill(sourceName: String) {
+    Box(
+        modifier = Modifier
+            .height(40.dp)
+            .glassTopBarSurface(CapsuleShape, MaterialTheme.colorScheme.surfaceBright)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = sourceName,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 170.dp),
+        )
+    }
+}
+
+@Composable
 private fun MusicBottomActions(
     playMode: MusicPlayMode,
     collected: Boolean,
@@ -281,9 +331,9 @@ private fun MusicBottomActions(
     onOpenQueue: () -> Unit,
 ) {
     val modeIcon = when (playMode) {
-        MusicPlayMode.SINGLE -> Res.drawable.ic_repeat_one
-        MusicPlayMode.LIST -> Res.drawable.ic_repeat
-        MusicPlayMode.ORDER -> Res.drawable.ic_order_play
+        MusicPlayMode.SINGLE -> R.drawable.ic_repeat_one
+        MusicPlayMode.LIST -> R.drawable.ic_repeat
+        MusicPlayMode.ORDER -> R.drawable.ic_order_play
     }
     val segmentCount = 4
     Box(
@@ -314,8 +364,8 @@ private fun MusicBottomActions(
                     modifier = Modifier.weight(1f),
                 )
                 BottomActionItem(
-                    iconRes = if (collected) Res.drawable.ic_tab_collect_filled else Res.drawable.ic_tab_collect,
-                    label = stringResource(if (collected) Res.string.detail_uncollect else Res.string.common_collect),
+                    iconRes = if (collected) R.drawable.ic_tab_collect_filled else R.drawable.ic_tab_collect,
+                    label = stringResource(if (collected) R.string.detail_uncollect else R.string.common_collect),
                     active = collected,
                     activeColor = MaterialTheme.colorScheme.tertiary,
                     onActiveColor = MaterialTheme.colorScheme.onTertiary,
@@ -324,8 +374,8 @@ private fun MusicBottomActions(
                     modifier = Modifier.weight(1f),
                 )
                 BottomActionItem(
-                    iconRes = Res.drawable.ic_detail_cast,
-                    label = stringResource(Res.string.common_cast),
+                    iconRes = R.drawable.ic_detail_cast,
+                    label = stringResource(R.string.common_cast),
                     active = false,
                     activeColor = MaterialTheme.colorScheme.primary,
                     onActiveColor = MaterialTheme.colorScheme.onPrimary,
@@ -334,8 +384,8 @@ private fun MusicBottomActions(
                     modifier = Modifier.weight(1f),
                 )
                 BottomActionItem(
-                    iconRes = Res.drawable.ic_music_queue,
-                    label = stringResource(Res.string.music_episodes),
+                    iconRes = R.drawable.ic_music_queue,
+                    label = stringResource(R.string.music_episodes),
                     active = false,
                     activeColor = MaterialTheme.colorScheme.primary,
                     onActiveColor = MaterialTheme.colorScheme.onPrimary,
@@ -350,7 +400,7 @@ private fun MusicBottomActions(
 
 @Composable
 private fun BottomActionItem(
-    iconRes: DrawableResource,
+    @DrawableRes iconRes: Int,
     label: String,
     active: Boolean,
     activeColor: Color,
@@ -360,15 +410,21 @@ private fun BottomActionItem(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow),
+        label = "bottomActionScale",
+    )
     val background by animateColorAsState(
         targetValue = if (active) activeColor else MaterialTheme.colorScheme.surfaceBright,
-        animationSpec = motionEffectsSpec<Color>(),
+        animationSpec = tween(durationMillis = 250),
         label = "bottomActionColor",
     )
     Box(
         modifier = modifier
             .fillMaxHeight()
-            .pressScale(interactionSource, 0.94f)
+            .scale(scale)
             .clip(shape)
             .background(background)
             .clickable(
@@ -655,8 +711,8 @@ private fun MusicControls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ScallopControlButton(
-            iconRes = Res.drawable.player_ic_prev,
-            label = stringResource(Res.string.music_previous),
+            iconRes = R.drawable.player_ic_prev,
+            label = stringResource(R.string.music_previous),
             onClick = onPrevious,
         )
         Spacer(Modifier.width(SkipToPlayGap))
@@ -677,9 +733,9 @@ private fun MusicControls(
             } else {
                 Icon(
                     painter = painterResource(
-                        if (playing) Res.drawable.player_ic_pause else Res.drawable.player_ic_play,
+                        if (playing) R.drawable.player_ic_pause else R.drawable.player_ic_play,
                     ),
-                    contentDescription = stringResource(if (playing) Res.string.common_pause else Res.string.common_play),
+                    contentDescription = stringResource(if (playing) R.string.common_pause else R.string.common_play),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(40.dp),
                 )
@@ -687,8 +743,8 @@ private fun MusicControls(
         }
         Spacer(Modifier.width(PlayToSkipGap))
         ScallopControlButton(
-            iconRes = Res.drawable.player_ic_next,
-            label = stringResource(Res.string.music_next),
+            iconRes = R.drawable.player_ic_next,
+            label = stringResource(R.string.music_next),
             onClick = onNext,
         )
     }
@@ -696,7 +752,7 @@ private fun MusicControls(
 
 @Composable
 private fun ScallopControlButton(
-    iconRes: DrawableResource,
+    @DrawableRes iconRes: Int,
     label: String,
     onClick: () -> Unit,
 ) {

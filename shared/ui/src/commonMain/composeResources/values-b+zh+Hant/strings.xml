@@ -204,6 +204,7 @@
     <string name="tab_home">首頁</string>
     <string name="tab_records">記錄</string>
     <string name="tab_following">追劇</string>
+    <string name="tab_music">音樂</string>
     <string name="tab_mine">我的</string>
     <string name="tab_log">日誌</string>
     <string name="log_level">日誌等級</string>

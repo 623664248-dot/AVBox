@@ -14,6 +14,10 @@ import com.github.catvod.net.OkDns
 import com.github.catvod.net.OkHttp
 import com.github.avbox.osc.BuildConfig
 import com.github.avbox.osc.util.BootGuard
+import com.github.avbox.osc.music.MusicCrashLog
+import com.github.avbox.osc.music.MusicWarmStart
+import com.github.avbox.osc.util.AppForeground
+import com.github.avbox.osc.util.DefaultConfig
 import com.github.avbox.osc.data.AppDataManager
 import com.github.avbox.osc.data.settings.PlaybackSettingsStore
 import com.github.avbox.osc.io.FileUtils
@@ -76,7 +80,17 @@ class App : Application() {
         bootMark("installStrictMode")
         AppContextHolder.install(this)
         AndroidPlatformUi.install(this)
+        AppForeground.install(this)
+        // Music module (ported from fork): crash log before BootGuard
+        // so both handlers chain; warm remembered music source.
+        MusicCrashLog.install(this)
+        MusicCrashLog.log(
+            this,
+            "app start " + (DefaultConfig.appVersionName(this)
+                .takeIf { !it.isNullOrEmpty() } ?: "?"),
+        )
         BootGuard.install()
+        MusicWarmStart.warm(this)
         bootMark("bootGuard")
         initParams()
         bootMark("initParams")

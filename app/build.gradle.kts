@@ -13,11 +13,11 @@ android {
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
-        applicationId = "com.github.avbox.osc"
+        applicationId = "com.github.avbox.music"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 44
-        versionName = providers.gradleProperty("avboxVersion").getOrElse("1.3.2")
+        versionName = providers.gradleProperty("avboxVersion").getOrElse("1.4.3-music.1")
         multiDexEnabled = true
         ndk {
             abiFilters += setOf("arm64-v8a")
