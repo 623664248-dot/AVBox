@@ -64,6 +64,7 @@
     <string name="music_hot_title">Hot searches</string>
     <string name="music_import_entry">Import source</string>
     <string name="music_import_unknown">Unrecognized file</string>
+    <string name="music_lx_section">LX sources</string>
     <string name="music_menu_history">Play history</string>
     <string name="music_menu_more">More</string>
     <string name="music_mic_permission_needed">Microphone permission is needed</string>
@@ -77,6 +78,11 @@
     <string name="music_no_lyric">No lyrics</string>
     <string name="music_no_source">No source yet. Tap the record button at the top left to add one.</string>
     <string name="music_notification_channel">Music playback</string>
+    <string name="music_online_import_entry">Import online</string>
+    <string name="music_online_import_failed">Online import failed: %1$s</string>
+    <string name="music_online_importing">Importing source online…</string>
+    <string name="music_online_url_hint">Paste an LX source URL (.js)</string>
+    <string name="music_online_url_invalid">Enter a source URL starting with http/https</string>
     <string name="music_play_all">Play all</string>
     <string name="music_playback_section">Playback</string>
     <string name="music_playlist_create_title">Save as playlist</string>
@@ -120,6 +126,8 @@
     <string name="music_source_kg">Kugou</string>
     <string name="music_source_kw">Kuwo</string>
     <string name="music_source_mg">Migu</string>
+    <string name="music_source_online_tag">" (online)"</string>
+    <string name="music_source_update">Update</string>
     <string name="music_source_switch">Source</string>
     <string name="music_source_tx">QQ Music</string>
     <string name="music_source_wy">NetEase</string>

@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -71,6 +70,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -93,7 +94,6 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -110,6 +110,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -155,6 +156,7 @@ fun MusicPage(
     val loadingMore by vm.loadingMore.collectAsStateWithLifecycle()
     val searched by vm.searched.collectAsStateWithLifecycle()
     val scriptOptions by vm.scriptOptions.collectAsStateWithLifecycle()
+    val lastOnlineUrl by vm.lastOnlineUrl.collectAsStateWithLifecycle()
     val scriptBusy by vm.scriptBusy.collectAsStateWithLifecycle()
     val noSource by vm.noSource.collectAsStateWithLifecycle()
     val mode by vm.mode.collectAsStateWithLifecycle()
@@ -179,6 +181,7 @@ fun MusicPage(
 
     var query by rememberSaveable { mutableStateOf("") }
     var scriptDialogOpen by remember { mutableStateOf(false) }
+    var onlineUrl by rememberSaveable { mutableStateOf("") }
     var appearanceOpen by remember { mutableStateOf(false) }
 
     // Spider category list/grid scroll states are hoisted here,
@@ -490,8 +493,8 @@ fun MusicPage(
             // history sat in this row as a button in v1.18.0, left for
             // the multi-function ball in v1.18.2, and since v1.18.4
             // the ball is back at this row's right end — drawn by the
-            // page-root overlay (MusicMultiFab below) so its fan and
-            // scrim can cover the page while the ball stays on top;
+            // page-root overlay (MusicMultiFab below) so its dropdown
+            // menu anchors under the ball;
             // the row itself only reserves the ball's spot with the
             // 48dp spacer after the search field, which also makes
             // the row 48dp tall, exactly what the overlay's anchor
@@ -503,7 +506,10 @@ fun MusicPage(
             ) {
                 VinylSourceButton(
                     playing = nowPlaying?.isPlaying == true,
-                    onClick = { scriptDialogOpen = true },
+                    onClick = {
+                        if (onlineUrl.isBlank()) onlineUrl = lastOnlineUrl
+                        scriptDialogOpen = true
+                    },
                     // Long-press refreshes the current source in
                     // place (v1.19.2): py sources re-fetch their
                     // home/category, JS sources re-init.
@@ -853,9 +859,9 @@ fun MusicPage(
         }
 
         // Multi-function ball overlay (v1.18.2; fixed top-right
-        // fan since v1.18.4): the appearance / favourites / history
-        // entry. It is the last child of this box, so its scrim,
-        // fan items and ball render above the content and the mini
+        // since v1.18.4, dropdown menu now): the appearance /
+        // favourites / history entry. It is the last child of this
+        // box, so the ball renders above the content and the mini
         // bar (sheets and dialogs live in their own windows, still
         // above it), in both native and spider mode; the ball
         // itself lands on the 48dp spacer reserved for it in the
@@ -876,7 +882,7 @@ fun MusicPage(
         // hides its navigation bars while any of them is open (it
         // collects MusicViewModel.subPageOpen), so nothing of the
         // main interface — bottom nav, search row,
-        // source chips, mini bar, fan ball — shows around them:
+        // source chips, mini bar, menu ball — shows around them:
         // only the page's own compact header and its list remain.
         // Song taps still open the player activity, which lives in
         // its own window above this whole composition. The main
@@ -971,6 +977,12 @@ fun MusicPage(
             title = { Text(stringResource(R.string.music_source_switch)) },
             text = {
                 Column {
+                    Text(
+                        text = stringResource(R.string.music_lx_section),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
                     scriptOptions.filter { !it.py }.forEach { option ->
                         ScriptOptionRow(
                             option = option,
@@ -979,6 +991,14 @@ fun MusicPage(
                                 vm.switchScript(option.id)
                             },
                             onDelete = { vm.deleteScript(option.id) },
+                            onUpdate = if (option.url.isEmpty()) {
+                                null
+                            } else {
+                                {
+                                    scriptDialogOpen = false
+                                    vm.importSourceFromUrl(option.url)
+                                }
+                            },
                         )
                     }
                     Text(
@@ -996,6 +1016,41 @@ fun MusicPage(
                             },
                             onDelete = { vm.deletePyScript(option.id) },
                         )
+                    }
+                    // Online LX subscription: paste a .js direct link;
+                    // re-importing the same URL updates in place.
+                    OutlinedTextField(
+                        value = onlineUrl,
+                        onValueChange = { onlineUrl = it },
+                        placeholder = {
+                            Text(stringResource(R.string.music_online_url_hint))
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Done,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (onlineUrl.isNotBlank()) {
+                                    scriptDialogOpen = false
+                                    vm.importSourceFromUrl(onlineUrl)
+                                }
+                            },
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                    )
+                    TextButton(
+                        onClick = {
+                            scriptDialogOpen = false
+                            vm.importSourceFromUrl(onlineUrl)
+                        },
+                        enabled = onlineUrl.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.music_online_import_entry))
                     }
                     TextButton(
                         onClick = {
@@ -1048,34 +1103,22 @@ fun MusicPage(
  * actions — appearance, favourites, play history. Only the entry
  * point and its expansion changed across versions: v1.18.0 top-row
  * button + bottom-sheet menu, v1.18.2 a draggable ball, v1.18.3
- * the ball fixed at the bottom-right, and since v1.18.4 the ball
- * sits back at the top row's right end (Torres: 「固定在右上角」)
- * and expands into a fan (「点一下扇形打开，再点一下关闭」).
+ * the ball fixed at the bottom-right, v1.18.4 the ball back at
+ * the top row's right end expanding into a fan, and now a
+ * dropdown menu anchored under the ball — the fan's left item
+ * sat at search-field height and its label covered the search
+ * hint, which a menu below the ball cannot do.
  *
  * The ball is drawn here, in the page-root overlay, not in the
  * top row itself — the row only reserves a 48dp spacer in the
- * ball's spot. That gives the whole widget one composition order:
- * transparent scrim first, fan items above it, the ball last
- * (topmost). While the fan is open the scrim therefore catches a
- * collapse tap anywhere on the page yet never covers the ball,
- * which stays tappable to close. Anchor math, in this box's
- * coordinates (the box is the page's padded content area, and the
- * overlay shares that padding): the top row starts 12dp below
- * the box's top (the Column's spacer), is 48dp tall because of
- * the reserved spacer, and spans the box's full width, so the
- * ball's centre sits 24dp in from the right edge and 36dp down
- * from the top. A TopEnd ball with a 12dp top padding in this
- * box lands exactly on the spacer.
- *
- * The fan items are children of this full-size box, never of a
- * ball-sized anchor: a fixed-size parent caps its children's
- * measure constraints at its own size, which is what squeezed
- * v1.18.3's label pills into circles with the label text wrapped
- * inside them and the icons nowhere to be seen. Each item is
- * placed by TopEnd alignment plus an offset derived from its
- * circle-centre target (see the fan table in the body). Tapping
- * the scrim or the ball collapses the fan; tapping an item
- * collapses first, then invokes its action.
+ * ball's spot. Anchor math, in this box's coordinates (the box
+ * is the page's padded content area, and the overlay shares that
+ * padding): the top row starts 12dp below the box's top (the
+ * Column's spacer) and is 48dp tall because of the reserved
+ * spacer, so a TopEnd ball with a 12dp top padding lands exactly
+ * on the spacer. The dropdown anchors to the ball's own box, so
+ * it opens directly below the ball; tapping an item or anywhere
+ * outside dismisses it (the menu's own scrim).
  */
 @Composable
 private fun MusicMultiFab(
@@ -1086,191 +1129,78 @@ private fun MusicMultiFab(
     var expanded by remember { mutableStateOf(false) }
     val moreDescription = stringResource(R.string.music_menu_more)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (expanded) {
-            // Transparent scrim: catches the collapse tap anywhere
-            // on the page without dimming it and without a ripple.
-            // Drawn first, so it stays under the fan items and
-            // under the ball.
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                    ) { expanded = false },
-            )
-
-            // The fan: three items arc down-left from the ball —
-            // 外观 directly left of it, 我的收藏 diagonally
-            // down-left, 播放记录 directly below (the v1.18.0
-            // menu order along the arc). dx/dy are item-circle
-            // centres relative to the ball's centre. Under TopEnd
-            // alignment an item row's right edge sits on this
-            // box's right edge with the 44dp circle last in the
-            // row, so the circle's centre starts 22dp in from the
-            // edge and 22dp below the box's top; reaching a centre
-            // at (ball + dx, ball + dy) therefore takes an offset
-            // of (dx - 2dp, dy + 14dp) from the ball centre at
-            // (24dp from the edge, 36dp from the top). The arc
-            // radius is ~95dp (v1.18.5 widened it from ~64dp,
-            // whose items and label chips crowded into each
-            // other); 播放记录 sits 10dp past the radius so its
-            // label chip clears the bottom of the 我的收藏
-            // circle.
-            val fanItems = listOf(
-                FanItem(
-                    iconRes = R.drawable.ic_settings_theme,
-                    labelRes = R.string.music_appearance,
-                    action = onAppearance,
-                    dx = -95,
-                    dy = 0,
-                ),
-                FanItem(
-                    iconRes = R.drawable.ic_favorite,
-                    labelRes = R.string.music_favorites_title,
-                    action = onFavorites,
-                    dx = -67,
-                    dy = 67,
-                ),
-                FanItem(
-                    iconRes = R.drawable.ic_tab_history,
-                    labelRes = R.string.music_menu_history,
-                    action = onHistory,
-                    dx = 0,
-                    dy = 105,
-                ),
-            )
-            fanItems.forEach { item ->
-                MusicMultiFabItem(
-                    iconRes = item.iconRes,
-                    label = stringResource(item.labelRes),
-                    onClick = {
-                        expanded = false
-                        item.action()
-                    },
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = (item.dx - 2).dp, y = (item.dy + 14).dp),
-                )
-            }
-        }
-
-        // The ball: last child of this box, hence drawn above the
-        // scrim, so a second tap on it closes the fan. TopEnd
-        // alignment plus the 12dp top padding put it exactly over
-        // the 48dp spacer the top row reserves for it.
-        Surface(
+    Box(
+        modifier = Modifier
+            .fillMaxSize(),
+    ) {
+        Box(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 12.dp)
-                .size(48.dp)
-                .semantics {
-                    contentDescription = moreDescription
-                }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { expanded = !expanded },
-            shape = CircleShape,
-            color = Color.Black.copy(alpha = 0.55f),
-            shadowElevation = 6.dp,
+                .size(48.dp),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_music_more),
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp),
+            Surface(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .semantics {
+                        contentDescription = moreDescription
+                    }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) { expanded = true },
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.55f),
+                shadowElevation = 6.dp,
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_music_more),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                val items = listOf(
+                    Triple(
+                        R.drawable.ic_settings_theme,
+                        R.string.music_appearance,
+                        onAppearance,
+                    ),
+                    Triple(
+                        R.drawable.ic_favorite,
+                        R.string.music_favorites_title,
+                        onFavorites,
+                    ),
+                    Triple(
+                        R.drawable.ic_tab_history,
+                        R.string.music_menu_history,
+                        onHistory,
+                    ),
                 )
+                items.forEach { (iconRes, labelRes, action) ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(labelRes)) },
+                        leadingIcon = {
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            action()
+                        },
+                    )
+                }
             }
         }
-    }
-}
-
-/**
- * One fan position of the multi-function ball: an action plus its
- * circle centre's offset from the ball's centre, in dp (see the
- * fan table in [MusicMultiFab]).
- */
-private data class FanItem(
-    val iconRes: Int,
-    val labelRes: Int,
-    val action: () -> Unit,
-    val dx: Int,
-    val dy: Int,
-)
-
-/**
- * One fanned-out action of the multi-function ball: a small label
- * chip and a 44dp circle holding only the icon, side by side in a
- * single clickable row — chip and circle together are the tap
- * target, so tapping the label fires the action too. The circle
- * is a fixed-size Box containing nothing but the centred icon,
- * and the label is a sibling chip whose text is single-line with
- * wrapping disabled; neither can absorb the other, which is the
- * structural fix for v1.18.3's rendering bug (the label rendered
- * wrapped inside a squeezed pill, the icon invisible).
- */
-@Composable
-private fun MusicMultiFabItem(
-    iconRes: Int,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = null,
-            onClick = onClick,
-        ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        MusicMultiFabLabel(label)
-        Spacer(Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .shadow(6.dp, CircleShape)
-                .background(
-                    color = Color.Black.copy(alpha = 0.55f),
-                    shape = CircleShape,
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(22.dp),
-            )
-        }
-    }
-}
-
-/**
- * The small dark label chip beside a fanned-out ball item: a
- * rounded rectangle (not a pill) whose text never wraps, so the
- * chip always reads as a label next to the item's icon circle.
- */
-@Composable
-private fun MusicMultiFabLabel(text: String) {
-    Box(
-        modifier = Modifier
-            .background(
-                color = Color.Black.copy(alpha = 0.55f),
-                shape = RoundedCornerShape(6.dp),
-            )
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White,
-            maxLines = 1,
-            softWrap = false,
-        )
     }
 }
 
@@ -1455,6 +1385,7 @@ private fun ScriptOptionRow(
     option: MusicViewModel.ScriptOption,
     onSelect: () -> Unit,
     onDelete: () -> Unit,
+    onUpdate: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -1472,6 +1403,11 @@ private fun ScriptOptionRow(
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
+        if (onUpdate != null) {
+            TextButton(onClick = onUpdate) {
+                Text(stringResource(R.string.music_source_update))
+            }
+        }
         if (option.user) {
             IconButton(onClick = onDelete) {
                 Icon(

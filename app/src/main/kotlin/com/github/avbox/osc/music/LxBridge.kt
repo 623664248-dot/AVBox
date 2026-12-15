@@ -61,6 +61,8 @@ object LxBridge {
         val fallbackName: String,
         val filePath: String? = null,
         val version: String = "",
+        /** Subscription URL this script was imported from; "" for local files. */
+        val url: String = "",
     )
 
     data class ScriptInfo(

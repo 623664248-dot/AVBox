@@ -4,11 +4,14 @@ import android.content.Context
 import android.database.Cursor
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.github.avbox.osc.net.HttpClients
 import com.github.avbox.osc.util.AppLog
 import com.github.avbox.osc.util.KV
 import java.io.File
 import java.util.UUID
 import org.json.JSONArray
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONObject
 
 /**
@@ -30,6 +33,8 @@ object LxUserScripts {
         val name: String,
         val version: String,
         val fileName: String,
+        /** Online subscription URL; "" when imported from a local file. */
+        val url: String = "",
     )
 
     /** ScriptDefs for every registered user script whose file still exists. */
@@ -47,6 +52,7 @@ object LxUserScripts {
                     fallbackName = meta.name,
                     filePath = file.absolutePath,
                     version = meta.version,
+                    url = meta.url,
                 )
             }
         }
@@ -78,18 +84,58 @@ object LxUserScripts {
             throw LxBridge.LxException("无法读取所选文件：" + (e.message ?: ""))
         }
         val text = String(bytes, Charsets.UTF_8).removePrefix("\uFEFF")
-        validate(text)
-        val info = LxBridge.parseScriptInfoOf(text, displayName(context, uri))
-        val id = "user_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12)
-        val fileName = id + ".js"
+        return importText(context, text, displayName(context, uri), sourceUrl = "")
+    }
+
+    /**
+     * Validates [text] as an LX source script, saves it into private
+     * storage and registers it — the shared tail of the local-file
+     * import above and the online subscription import in the
+     * ViewModel. When [sourceUrl] is non-empty and a script from the
+     * same URL is already registered, its file and metadata are
+     * overwritten in place (same id), so re-importing a subscription
+     * URL is an update, never a duplicate entry.
+     * @throws LxBridge.LxException when the content is not a usable script.
+     */
+    fun importText(
+        context: Context,
+        text: String,
+        fallbackName: String,
+        sourceUrl: String,
+    ): LxBridge.ScriptDef {
+        val cleaned = text.removePrefix("\uFEFF")
+        if (cleaned.toByteArray(Charsets.UTF_8).size > MAX_SCRIPT_BYTES) {
+            throw LxBridge.LxException("脚本文件过大")
+        }
+        validate(cleaned)
+        val info = LxBridge.parseScriptInfoOf(cleaned, fallbackName)
+        val metas = readMetas().toMutableList()
+        val existing = if (sourceUrl.isEmpty()) {
+            null
+        } else {
+            metas.firstOrNull { it.url == sourceUrl }
+        }
+        val id = existing?.id
+            ?: "user_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12)
+        val fileName = existing?.fileName ?: id + ".js"
         val dir = dir(context)
         try {
-            File(dir, fileName).writeText(text, Charsets.UTF_8)
+            File(dir, fileName).writeText(cleaned, Charsets.UTF_8)
         } catch (e: Exception) {
             throw LxBridge.LxException("保存脚本失败：" + (e.message ?: ""))
         }
-        val metas = readMetas().toMutableList()
-        metas.add(Meta(id = id, name = info.name, version = info.version, fileName = fileName))
+        val meta = Meta(
+            id = id,
+            name = info.name,
+            version = info.version,
+            fileName = fileName,
+            url = sourceUrl,
+        )
+        if (existing != null) {
+            metas[metas.indexOf(existing)] = meta
+        } else {
+            metas.add(meta)
+        }
         writeMetas(metas)
         return LxBridge.ScriptDef(
             id = id,
@@ -97,7 +143,63 @@ object LxUserScripts {
             fallbackName = info.name,
             filePath = File(dir, fileName).absolutePath,
             version = info.version,
+            url = sourceUrl,
         )
+    }
+
+    /**
+     * Online subscription import: fetches a single .js source from
+     * [url] (http/https only, same size cap as local imports) and
+     * registers it via [importText] with the URL recorded, so
+     * re-importing the same URL updates in place. Blocking; call on
+     * an IO dispatcher.
+     * @throws LxBridge.LxException on network or content failure.
+     */
+    fun importFromUrl(context: Context, url: String): LxBridge.ScriptDef {
+        if (!url.startsWith("http://", ignoreCase = true) &&
+            !url.startsWith("https://", ignoreCase = true)
+        ) {
+            throw LxBridge.LxException("仅支持 http/https 地址")
+        }
+        val base = HttpClients.defaultClient ?: OkHttpClient()
+        val client = base.newBuilder()
+            .callTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+        val request = try {
+            Request.Builder().url(url).build()
+        } catch (e: Exception) {
+            throw LxBridge.LxException("地址无效：" + (e.message ?: ""))
+        }
+        val text = try {
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    throw LxBridge.LxException("HTTP " + response.code)
+                }
+                val body = response.body
+                    ?: throw LxBridge.LxException("响应为空")
+                val buffer = ByteArray(MAX_SCRIPT_BYTES + 1)
+                var total = 0
+                body.byteStream().use { input ->
+                    while (total < buffer.size) {
+                        val read = input.read(buffer, total, buffer.size - total)
+                        if (read < 0) break
+                        total += read
+                    }
+                }
+                if (total > MAX_SCRIPT_BYTES) {
+                    throw LxBridge.LxException("脚本文件过大")
+                }
+                String(buffer, 0, total, Charsets.UTF_8)
+            }
+        } catch (e: LxBridge.LxException) {
+            throw e
+        } catch (e: Exception) {
+            throw LxBridge.LxException("下载失败：" + (e.message ?: ""))
+        }
+        val fallbackName = url.substringBefore('?').substringBefore('#')
+            .substringAfterLast('/').substringBeforeLast('.')
+            .ifEmpty { "自定义音源" }
+        return importText(context, text, fallbackName, url)
     }
 
     /** Removes the script file and its metadata entry. Unknown ids are ignored. */
@@ -172,6 +274,7 @@ object LxUserScripts {
                         name = obj.optString("name").ifEmpty { id },
                         version = obj.optString("version"),
                         fileName = fileName,
+                        url = obj.optString("url"),
                     ),
                 )
             }
@@ -190,6 +293,7 @@ object LxUserScripts {
             obj.put("name", meta.name)
             obj.put("version", meta.version)
             obj.put("fileName", meta.fileName)
+            obj.put("url", meta.url)
             array.put(obj)
         }
         KV.put(KV_USER_SCRIPTS, array.toString())

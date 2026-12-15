@@ -64,6 +64,8 @@ class MusicViewModel : ViewModel() {
         val user: Boolean = false,
         /** Py spider source; its id is "py:" + the PyMusicSources slug. */
         val py: Boolean = false,
+        /** Online subscription URL for JS sources; "" for local imports. */
+        val url: String = "",
     )
 
     /** A play request the page fulfils by opening the player activity. */
@@ -133,6 +135,10 @@ class MusicViewModel : ViewModel() {
 
     private val _scriptOptions = MutableStateFlow<List<ScriptOption>>(emptyList())
     val scriptOptions: StateFlow<List<ScriptOption>> = _scriptOptions.asStateFlow()
+
+    /** Most recent online subscription URL, to prefill the import field. */
+    private val _lastOnlineUrl = MutableStateFlow("")
+    val lastOnlineUrl: StateFlow<String> = _lastOnlineUrl.asStateFlow()
 
     private val _scriptBusy = MutableStateFlow(true)
     val scriptBusy: StateFlow<Boolean> = _scriptBusy.asStateFlow()
@@ -271,6 +277,7 @@ class MusicViewModel : ViewModel() {
     private fun reloadUserDefs() {
         val context = AppContextHolder.context() ?: return
         userDefs = LxUserScripts.loadDefs(context)
+        userDefs.firstOrNull { it.url.isNotEmpty() }?.let { _lastOnlineUrl.value = it.url }
         updateNoSource()
     }
 
@@ -525,6 +532,56 @@ class MusicViewModel : ViewModel() {
                 switchScript(def.id)
             } catch (e: Exception) {
                 _messages.tryEmit(str(R.string.music_source_import_failed, e.message ?: ""))
+            }
+        }
+    }
+
+    /**
+     * Online LX subscription import: fetches a single .js source from
+     * [rawUrl] (http/https only, same 4MB cap as local imports) and
+     * registers it through [LxUserScripts.importFromUrl]. Re-importing
+     * the same URL overwrites the existing entry in place, which is
+     * also how the dialog's per-source 更新 button works. Network or
+     * content failures toast and change nothing.
+     */
+    fun importSourceFromUrl(rawUrl: String) {
+        val context = AppContextHolder.context() ?: return
+        val url = rawUrl.trim()
+        if (!url.startsWith("http://", ignoreCase = true) &&
+            !url.startsWith("https://", ignoreCase = true)
+        ) {
+            _messages.tryEmit(str(R.string.music_online_url_invalid))
+            return
+        }
+        _lastOnlineUrl.value = url
+        viewModelScope.launch {
+            _messages.tryEmit(str(R.string.music_online_importing))
+            try {
+                val def = withContext(Dispatchers.IO) {
+                    LxUserScripts.importFromUrl(context, url)
+                }
+                reloadUserDefs()
+                refreshScriptOptions(selectedId = selectedScriptId())
+                _messages.tryEmit(
+                    str(R.string.music_source_imported, (def.fallbackName + " " + def.version).trim()),
+                )
+                if (def.id == LxBridge.loadedScriptId && !_pyActive.value) {
+                    // Updated in place while loaded: switchScript would
+                    // early-return, so force a re-init of the new text.
+                    if (initBridge(def.id, force = true)) {
+                        KV.put(KV_SCRIPT_ID, def.id)
+                        if (lastKeyword.isNotEmpty() && _selectedSource.value.isNotEmpty()) {
+                            search(lastKeyword)
+                        }
+                        if (_mode.value == MusicMode.CHARTS) {
+                            loadCharts()
+                        }
+                    }
+                } else {
+                    switchScript(def.id)
+                }
+            } catch (e: Exception) {
+                _messages.tryEmit(str(R.string.music_online_import_failed, e.message ?: ""))
             }
         }
     }
@@ -849,9 +906,14 @@ class MusicViewModel : ViewModel() {
             }
             ScriptOption(
                 id = def.id,
-                label = label,
+                label = if (def.url.isEmpty()) {
+                    label
+                } else {
+                    label + str(R.string.music_source_online_tag)
+                },
                 selected = def.id == selectedId,
                 user = def.filePath != null,
+                url = def.url,
             )
         }
         val pyOptions = pyDefs.map { def ->

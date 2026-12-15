@@ -64,6 +64,7 @@
     <string name="music_hot_title">熱搜榜</string>
     <string name="music_import_entry">導入音源</string>
     <string name="music_import_unknown">無法識別這個文件</string>
+    <string name="music_lx_section">洛雪音源</string>
     <string name="music_menu_history">播放記錄</string>
     <string name="music_menu_more">更多功能</string>
     <string name="music_mic_permission_needed">需要麥克風權限</string>
@@ -77,6 +78,11 @@
     <string name="music_no_lyric">暫無歌詞</string>
     <string name="music_no_source">暫無音源，點左上角唱片按鈕添加</string>
     <string name="music_notification_channel">音樂播放</string>
+    <string name="music_online_import_entry">在線導入</string>
+    <string name="music_online_import_failed">在線導入失敗：%1$s</string>
+    <string name="music_online_importing">正在在線導入音源…</string>
+    <string name="music_online_url_hint">貼上洛雪音源直鏈（.js）</string>
+    <string name="music_online_url_invalid">請輸入 http/https 開頭的音源地址</string>
     <string name="music_play_all">播放全部</string>
     <string name="music_playback_section">播放</string>
     <string name="music_playlist_create_title">存為歌單</string>
@@ -120,6 +126,8 @@
     <string name="music_source_kg">酷狗</string>
     <string name="music_source_kw">酷我</string>
     <string name="music_source_mg">咪咕</string>
+    <string name="music_source_online_tag">（在線）</string>
+    <string name="music_source_update">更新</string>
     <string name="music_source_switch">音源</string>
     <string name="music_source_tx">QQ音樂</string>
     <string name="music_source_wy">網易雲</string>
