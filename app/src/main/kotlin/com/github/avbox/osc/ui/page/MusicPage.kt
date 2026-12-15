@@ -1038,6 +1038,7 @@ fun MusicPage(
                                 }
                             },
                         ),
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 8.dp),
@@ -1165,6 +1166,7 @@ private fun MusicMultiFab(
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
+                shape = RoundedCornerShape(20.dp),
             ) {
                 val items = listOf(
                     Triple(
