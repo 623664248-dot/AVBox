@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.NavigationItemDefaults
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
@@ -105,15 +104,6 @@ private enum class AppTab(val labelRes: StringResource, val icon: DrawableResour
     SETTINGS(Res.string.tab_settings, Res.drawable.ic_tab_mine),
 }
 
-/** 非玻璃回退栏同款：全标签常显、选中变蓝、无指示器背景。 */
-@Composable
-private fun dockItemColors() = NavigationItemDefaults.colors(
-    selectedIconColor = Color(0xFF4A90E2),
-    selectedTextColor = Color(0xFF4A90E2),
-    indicatorColor = Color.Transparent,
-    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-)
 
 /** 官方 1.4.3 dock 右侧独立圆形搜索按钮：深灰圆底 + 放大镜，打开现有搜索页。 */
 @Composable
@@ -306,8 +296,7 @@ private fun MainContent() {
                                                     contentDescription = null,
                                                 )
                                             },
-                                            label = { Text(liveActionItem.label) },
-                                            colors = dockItemColors(),
+                                            label = { Text(liveActionItem.label, color = MaterialTheme.colorScheme.onSurfaceVariant) },
                                         )
                                     }
                                     val selected = pagerState.targetPage == index
@@ -318,10 +307,15 @@ private fun MainContent() {
                                             Icon(
                                                 painterResource(tab.icon),
                                                 contentDescription = stringResource(tab.labelRes),
+                                                tint = if (selected) Color(0xFF4A90E2) else MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         },
-                                        label = { Text(stringResource(tab.labelRes)) },
-                                        colors = dockItemColors(),
+                                        label = {
+                                            Text(
+                                                stringResource(tab.labelRes),
+                                                color = if (selected) Color(0xFF4A90E2) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        },
                                     )
                                 }
                             }
