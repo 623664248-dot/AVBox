@@ -46,6 +46,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.CollapsingTitleOverlay
+import com.github.avbox.osc.ui.components.collapsingHeaderSpacerHeight
+import com.github.avbox.osc.ui.components.rememberCollapseFraction
 import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.PhoneMockupPreview
 import com.github.avbox.osc.ui.components.RowLeadingIcon
@@ -57,7 +60,6 @@ import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsSwitch
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.ThemeColorPickerSheet
-import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.mouseDragScroll
 import com.github.avbox.osc.ui.settings.GlassSettingsActions
 import com.github.avbox.osc.ui.settings.ThemeSettingsActions
@@ -103,18 +105,13 @@ fun ThemeSettingsScreen(
 
     val listState = rememberScrollState()
 
+    val collapse = rememberCollapseFraction(listState)
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_theme),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
-        },
-    ) { topPad, _ ->
+        collapseEnabled = false,
+        showTopBar = false,
+        topScrimEnabled = false,
+        titleContent = {},
+    ) { _, _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -123,7 +120,7 @@ fun ThemeSettingsScreen(
                 .padding(bottom = 8.dp),
             verticalArrangement = Arrangement.spacedBy(28.dp),
         ) {
-            Spacer(Modifier.height(topPad - 20.dp))
+            Spacer(Modifier.height(collapsingHeaderSpacerHeight() - 28.dp))
 
             SettingsCard(SettingsCardPosition.SINGLE) {
                 Box(
@@ -261,6 +258,11 @@ fun ThemeSettingsScreen(
 
             Spacer(Modifier.height(36.dp))
         }
+        CollapsingTitleOverlay(
+            title = stringResource(Res.string.settings_theme),
+            onNavigateBack = onNavigateBack,
+            collapse = collapse,
+        )
     }
 
     if (seedPickerOpen) {

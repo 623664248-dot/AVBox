@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
@@ -35,14 +34,11 @@ import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
-import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.components.glassTopBarSurface
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.ui.theme.continuousCapsule
 import com.github.avbox.shared.ui.resources.Res
-import com.github.avbox.shared.ui.resources.common_back
 import com.github.avbox.shared.ui.resources.common_clear
-import com.github.avbox.shared.ui.resources.ic_arrow_left
 import com.github.avbox.shared.ui.resources.ic_delete
 import com.github.avbox.shared.ui.resources.log_empty
 import com.github.avbox.shared.ui.resources.log_export
@@ -115,46 +111,19 @@ internal fun DesktopLogPage(onBack: () -> Unit) {
             loaded = true
         }
     }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val collapse = com.github.avbox.osc.ui.components.rememberCollapseFraction(listState)
     AppTopBarScaffold(
         collapseEnabled = false,
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.tab_log),
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-            )
-        },
-        navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onBack)
-        },
-        actions = {
-            Row(
-                modifier = Modifier
-                    .height(40.dp)
-                    .glassTopBarSurface(continuousCapsule(), MaterialTheme.colorScheme.surfaceBright),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LogAction(DesktopTags.LOG_CLEAR, clear) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_delete),
-                        contentDescription = stringResource(Res.string.common_clear),
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                TextButton(onClick = export) {
-                    Text(text = stringResource(Res.string.log_export), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        },
-    ) { topPad, _ ->
+        showTopBar = false,
+        topScrimEnabled = false,
+        titleContent = {},
+    ) { _, _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag(DesktopTags.LOG_CONTENT)
-                .padding(top = topPad)
+                .padding(top = com.github.avbox.osc.ui.components.collapsingHeaderSpacerHeight())
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 24.dp),
         ) {
@@ -197,7 +166,7 @@ internal fun DesktopLogPage(onBack: () -> Unit) {
                             )
 
                             else -> SelectionContainer {
-                                LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                                     itemsIndexed(
                                         lines,
                                         key = { index, _ -> "__idx_$index" },
@@ -230,5 +199,31 @@ private fun LogAction(tag: String, onClick: () -> Unit, content: @Composable () 
         contentAlignment = Alignment.Center,
     ) {
         content()
+        com.github.avbox.osc.ui.components.CollapsingTitleOverlay(
+            title = stringResource(Res.string.tab_log),
+            onNavigateBack = onBack,
+            collapse = collapse,
+            actions = {
+            Row(
+                modifier = Modifier
+                    .height(40.dp)
+                    .glassTopBarSurface(continuousCapsule(), MaterialTheme.colorScheme.surfaceBright),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                LogAction(DesktopTags.LOG_CLEAR, clear) {
+                    Icon(
+                        painter = painterResource(Res.drawable.ic_delete),
+                        contentDescription = stringResource(Res.string.common_clear),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                TextButton(onClick = export) {
+                    Text(text = stringResource(Res.string.log_export), style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            },
+        )
     }
 }

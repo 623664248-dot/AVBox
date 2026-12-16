@@ -54,6 +54,9 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.CollapsingTitleOverlay
+import com.github.avbox.osc.ui.components.collapsingHeaderSpacerHeight
+import com.github.avbox.osc.ui.components.rememberCollapseFraction
 import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.LoadState
 import com.github.avbox.osc.ui.components.LoadStateBox
@@ -152,92 +155,14 @@ fun ConfigManageScreen(
             noSourceText,
         )
     }
+    val listState = rememberLazyListState()
+    val collapse = rememberCollapseFraction(listState)
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(
-                    when (fixedMode) {
-                        ConfigMode.Vod -> Res.string.common_vod
-                        ConfigMode.Live -> Res.string.common_live
-                        ConfigMode.Tmdb -> Res.string.common_tmdb
-                        null -> Res.string.settings_config_manage
-                    },
-                ),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        navigationIcon = {
-            TopBarActionBox(
-                Res.drawable.ic_arrow_left,
-                stringResource(Res.string.common_back),
-                onClick = { if (state.manageMode) actions.exitManageMode() else onNavigateBack() },
-            )
-        },
-        actions = {
-            val effectsSpec = motionEffectsSpec<Float>()
-            val spatialSpec = motionSpatialSpec<Float>()
-            AnimatedContent(
-                targetState = state.manageMode && currentItems.isNotEmpty() && !isTmdb,
-                transitionSpec = {
-                    (fadeIn(animationSpec = effectsSpec) +
-                        scaleIn(initialScale = 0.8f, animationSpec = spatialSpec))
-                        .togetherWith(fadeOut(animationSpec = effectsSpec))
-                },
-                label = "configTopAction",
-            ) { managing ->
-                if (managing) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        ManageActionIcon(
-                            iconRes = Res.drawable.ic_edit,
-                            contentDescription = stringResource(Res.string.common_edit),
-                            enabled = state.selected.size == 1,
-                            onClick = {
-                                actions.openEdit(state.selected.firstOrNull()?.let { parseSubscribe(it) })
-                            },
-                        )
-                        ManageActionIcon(
-                            iconRes = Res.drawable.ic_delete,
-                            contentDescription = stringResource(Res.string.common_delete),
-                            enabled = state.selected.isNotEmpty(),
-                            onClick = {
-                                actions.deleteSelected(
-                                    if (isVod) SubscribeMode.Vod else SubscribeMode.Live,
-                                )
-                            },
-                        )
-                    }
-                } else {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (!isTmdb) {
-                            if (canSwitchRepo) {
-                                TopBarActionBox(
-                                    iconRes = Res.drawable.ic_switch_repo,
-                                    contentDescription = stringResource(Res.string.config_switch_repo),
-                                    onClick = { repoSheetOpen = true },
-                                )
-                            }
-                            TopBarActionBox(
-                                iconRes = Res.drawable.ic_subscribe_add,
-                                contentDescription = if (isVod) {
-                                    stringResource(Res.string.config_add_subscribe)
-                                } else {
-                                    stringResource(Res.string.config_add_live_source)
-                                },
-                                onClick = { addDialogOpen = true },
-                            )
-                        }
-                    }
-                }
-            }
-        },
-    ) { topPad, _ ->
+        collapseEnabled = false,
+        showTopBar = false,
+        topScrimEnabled = false,
+        titleContent = {},
+    ) { _, _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -276,10 +201,10 @@ fun ConfigManageScreen(
                 containerColor = MaterialTheme.colorScheme.surfaceBright,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = collapsingHeaderSpacerHeight() + 8.dp),
             )
             if (fixedMode != null) {
-                Spacer(Modifier.height(topPad))
+                Spacer(Modifier.height(collapsingHeaderSpacerHeight()))
             }
             val segmentSpatialSpec = motionSpatialSpec<IntOffset>()
             val segmentEffectsSpec = motionEffectsSpec<Float>()
@@ -340,7 +265,7 @@ fun ConfigManageScreen(
                     }
                     val orderedKeys = remember(ordered) { ordered.uniqueLazyKeys { "${m.name}#$it" } }
                     LazyColumn(
-                        state = rememberLazyListState(),
+                        state = listState,
                         modifier = Modifier
                             .fillMaxSize()
                             .clearFocusOnDrag(focusManager),
@@ -418,6 +343,81 @@ fun ConfigManageScreen(
         LoadStateOverlay(
             data = configOverlay,
             modifier = Modifier.fillMaxSize(),
+        )
+        CollapsingTitleOverlay(
+            title = stringResource(
+                when (fixedMode) {
+                    ConfigMode.Vod -> Res.string.common_vod
+                    ConfigMode.Live -> Res.string.common_live
+                    ConfigMode.Tmdb -> Res.string.common_tmdb
+                    null -> Res.string.settings_config_manage
+                },
+            ),
+            onNavigateBack = { if (state.manageMode) actions.exitManageMode() else onNavigateBack() },
+            collapse = collapse,
+            actions = {
+            val effectsSpec = motionEffectsSpec<Float>()
+            val spatialSpec = motionSpatialSpec<Float>()
+            AnimatedContent(
+                targetState = state.manageMode && currentItems.isNotEmpty() && !isTmdb,
+                transitionSpec = {
+                    (fadeIn(animationSpec = effectsSpec) +
+                        scaleIn(initialScale = 0.8f, animationSpec = spatialSpec))
+                        .togetherWith(fadeOut(animationSpec = effectsSpec))
+                },
+                label = "configTopAction",
+            ) { managing ->
+                if (managing) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        ManageActionIcon(
+                            iconRes = Res.drawable.ic_edit,
+                            contentDescription = stringResource(Res.string.common_edit),
+                            enabled = state.selected.size == 1,
+                            onClick = {
+                                actions.openEdit(state.selected.firstOrNull()?.let { parseSubscribe(it) })
+                            },
+                        )
+                        ManageActionIcon(
+                            iconRes = Res.drawable.ic_delete,
+                            contentDescription = stringResource(Res.string.common_delete),
+                            enabled = state.selected.isNotEmpty(),
+                            onClick = {
+                                actions.deleteSelected(
+                                    if (isVod) SubscribeMode.Vod else SubscribeMode.Live,
+                                )
+                            },
+                        )
+                    }
+                } else {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (!isTmdb) {
+                            if (canSwitchRepo) {
+                                TopBarActionBox(
+                                    iconRes = Res.drawable.ic_switch_repo,
+                                    contentDescription = stringResource(Res.string.config_switch_repo),
+                                    onClick = { repoSheetOpen = true },
+                                )
+                            }
+                            TopBarActionBox(
+                                iconRes = Res.drawable.ic_subscribe_add,
+                                contentDescription = if (isVod) {
+                                    stringResource(Res.string.config_add_subscribe)
+                                } else {
+                                    stringResource(Res.string.config_add_live_source)
+                                },
+                                onClick = { addDialogOpen = true },
+                            )
+                        }
+                    }
+                }
+            }
+            },
         )
     }
 

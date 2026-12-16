@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +18,9 @@ import com.github.avbox.osc.ui.DetailPlayEntryMode
 import com.github.avbox.osc.ui.platform.platformSmallestWidthDp
 import com.github.avbox.osc.ui.platform.screenOrientationLandscape
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
+import com.github.avbox.osc.ui.components.CollapsingTitleOverlay
+import com.github.avbox.osc.ui.components.collapsingHeaderSpacerHeight
+import com.github.avbox.osc.ui.components.rememberCollapseFraction
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
@@ -27,7 +28,6 @@ import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
-import com.github.avbox.osc.ui.components.TopBarActionBox
 import com.github.avbox.osc.ui.settings.DanmuSettingsActions
 import com.github.avbox.osc.ui.settings.DanmuSettingsUi
 import com.github.avbox.osc.ui.settings.PlaybackSettingsActions
@@ -62,18 +62,13 @@ fun PreferenceSettingsScreen(
     val detailPlayAvailable = platformSmallestWidthDp() < 600 && !screenOrientationLandscape()
 
     val listState = rememberScrollState()
+    val collapse = rememberCollapseFraction(listState)
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_preference_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
-        },
-    ) { topPad, _ ->
+        collapseEnabled = false,
+        showTopBar = false,
+        topScrimEnabled = false,
+        titleContent = {},
+    ) { _, _ ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -81,7 +76,7 @@ fun PreferenceSettingsScreen(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 8.dp),
         ) {
-            Spacer(Modifier.height(topPad + 8.dp))
+            Spacer(Modifier.height(collapsingHeaderSpacerHeight()))
 
             SettingsGroup(title = stringResource(Res.string.settings_group_language_layout)) {
                 SettingsCard(SettingsCardPosition.FIRST) {
@@ -257,6 +252,11 @@ fun PreferenceSettingsScreen(
 
             Spacer(Modifier.height(64.dp))
         }
+        CollapsingTitleOverlay(
+            title = stringResource(Res.string.settings_preference_title),
+            onNavigateBack = onNavigateBack,
+            collapse = collapse,
+        )
     }
 
     if (danmuApiDialog) {
