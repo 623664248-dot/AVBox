@@ -107,6 +107,8 @@ object KVKeys {
     const val THEME_SEED = "theme_seed"
     const val THEME_PALETTE_STYLE = "theme_palette_style"
     const val THEME_PURE_BLACK = "theme_pure_black"
+    const val THEME_COLOR_SPEC = "theme_color_spec"
+    const val THEME_STYLE_EXTRA = "theme_style_extra"
     const val LIQUID_GLASS_NAVBAR = "liquid_glass_navbar"
     const val LIQUID_GLASS_CONTROLS = "liquid_glass_controls"
     const val LIQUID_GLASS_BLUR = "liquid_glass_blur"

@@ -395,6 +395,12 @@
     <string name="theme_mode_dark">深色</string>
     <string name="theme_pure_black">纯黑模式</string>
     <string name="theme_palette_style">配色风格</string>
+    <string name="theme_dynamic_group">动态取色</string>
+    <string name="theme_monet">莫奈取色</string>
+    <string name="theme_monet_hint">仅在 Android 12+ 设备上工作</string>
+    <string name="theme_custom_only_hint">仅自定义配色时生效</string>
+    <string name="theme_color_spec">色彩规范</string>
+    <string name="theme_style_texture">质感</string>
     <string name="theme_seed_red">红色</string>
     <string name="theme_seed_orange">橙色</string>
     <string name="theme_seed_yellow">黄色</string>

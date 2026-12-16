@@ -395,6 +395,12 @@
     <string name="theme_mode_dark">Dark</string>
     <string name="theme_pure_black">Pure black</string>
     <string name="theme_palette_style">Color Style</string>
+    <string name="theme_dynamic_group">Dynamic color</string>
+    <string name="theme_monet">Monet color</string>
+    <string name="theme_monet_hint">Only works on Android 12+ devices</string>
+    <string name="theme_custom_only_hint">Only applies to custom colors</string>
+    <string name="theme_color_spec">Color spec</string>
+    <string name="theme_style_texture">Texture</string>
     <string name="theme_seed_red">Red</string>
     <string name="theme_seed_orange">Orange</string>
     <string name="theme_seed_yellow">Yellow</string>

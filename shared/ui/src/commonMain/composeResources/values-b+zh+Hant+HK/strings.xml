@@ -113,4 +113,10 @@
     <string name="settings_detail_play_fullscreen">全螢幕</string>
     <string name="settings_detail_play_inline">小窗</string>
     <string name="player_fullscreen">全螢幕</string>
+    <string name="theme_dynamic_group">動態取色</string>
+    <string name="theme_monet">莫奈取色</string>
+    <string name="theme_monet_hint">僅在 Android 12+ 裝置上工作</string>
+    <string name="theme_custom_only_hint">僅自訂配色時生效</string>
+    <string name="theme_color_spec">色彩規範</string>
+    <string name="theme_style_texture">質感</string>
 </resources>

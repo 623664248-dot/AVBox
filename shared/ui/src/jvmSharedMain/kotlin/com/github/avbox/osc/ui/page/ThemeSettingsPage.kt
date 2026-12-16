@@ -1,16 +1,13 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,9 +20,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.UnfoldMore
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
@@ -34,60 +38,49 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.CollapsingTitleOverlay
-import com.github.avbox.osc.ui.components.collapsingHeaderSpacerHeight
-import com.github.avbox.osc.ui.components.rememberCollapseFraction
-import com.github.avbox.osc.ui.components.CapsuleSegmentedButton
 import com.github.avbox.osc.ui.components.PhoneMockupPreview
 import com.github.avbox.osc.ui.components.RowLeadingIcon
-import com.github.avbox.osc.ui.components.SegmentOption
-import com.github.avbox.osc.ui.components.SegmentStyle
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsSwitch
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.ThemeColorPickerSheet
-import com.github.avbox.osc.ui.components.mouseDragScroll
+import com.github.avbox.osc.ui.components.collapsingHeaderSpacerHeight
+import com.github.avbox.osc.ui.components.rememberCollapseFraction
 import com.github.avbox.osc.ui.settings.GlassSettingsActions
 import com.github.avbox.osc.ui.settings.ThemeSettingsActions
+import com.github.avbox.osc.ui.theme.BlueSeedArgb
 import com.github.avbox.osc.ui.theme.LiquidGlassConfig
 import com.github.avbox.osc.ui.theme.PaletteStyles
 import com.github.avbox.osc.ui.theme.PresetSeeds
 import com.github.avbox.osc.ui.theme.ThemeConfig
-import com.github.avbox.osc.ui.theme.filterChipColors
-import com.github.avbox.osc.ui.theme.previewThemeScheme
+import com.github.avbox.osc.util.KV
+import com.github.avbox.osc.util.KVKeys
 import com.github.avbox.osc.util.LiquidGlassSpec
 import com.github.avbox.osc.util.ThemeMode
 import com.github.avbox.osc.util.ThemeSource
 import com.github.avbox.shared.ui.resources.*
-import com.materialkolor.PaletteStyle
 import kotlin.math.roundToInt
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 private const val DisabledAlpha = 0.45f
 
-private val PresetSeedCardSpacing = 12.dp
+private const val StyleExtraTexture = "texture"
 
-private val PresetSeedMinCardWidth = 80.dp
-
-private const val PresetSeedNarrowColumns = 4
-
-private const val PresetSeedWideColumns = 8
+private val ColorSpecs = listOf("SPEC_2026", "SPEC_2021")
 
 @Composable
 fun ThemeSettingsScreen(
@@ -102,9 +95,11 @@ fun ThemeSettingsScreen(
     var blurValue by remember(glass.blurDp) { mutableStateOf(glass.blurDp) }
     var distortionValue by remember(glass.distortionDp) { mutableStateOf(glass.distortionDp) }
     var translucencyValue by remember(glass.translucency) { mutableStateOf(glass.translucency) }
+    // 色彩规范 / 质感风格：引擎暂不支持，仅保存选择（见阶段记录）
+    var colorSpec by remember { mutableStateOf(KV.get(KVKeys.THEME_COLOR_SPEC, "SPEC_2026")) }
+    var styleExtra by remember { mutableStateOf(KV.get(KVKeys.THEME_STYLE_EXTRA, "")) }
 
     val listState = rememberScrollState()
-
     val collapse = rememberCollapseFraction(listState)
     AppTopBarScaffold(
         collapseEnabled = false,
@@ -133,48 +128,207 @@ fun ThemeSettingsScreen(
                 }
             }
 
+            SettingsGroup(title = stringResource(Res.string.theme_dynamic_group)) {
+                SettingsCard(SettingsCardPosition.SINGLE) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(Res.string.theme_monet),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = stringResource(Res.string.theme_monet_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Spacer(Modifier.width(16.dp))
+                        SettingsSwitch(
+                            checked = !isCustom,
+                            onCheckedChange = { checked ->
+                                themeActions.setSource(
+                                    if (checked) ThemeSource.SYSTEM else ThemeSource.CUSTOM
+                                )
+                            },
+                        )
+                    }
+                }
+            }
+
+            SettingsGroup(title = stringResource(Res.string.theme_mode)) {
+                SettingsCard(SettingsCardPosition.SINGLE) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        val modes = listOf(
+                            ThemeMode.FOLLOW_SYSTEM to Res.string.theme_mode_auto,
+                            ThemeMode.LIGHT to Res.string.theme_mode_light,
+                            ThemeMode.DARK to Res.string.theme_mode_dark,
+                        )
+                        modes.forEachIndexed { index, (mode, labelRes) ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                )
+                            }
+                            val selected = theme.mode == mode
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { themeActions.setMode(mode) }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    modifier = Modifier.weight(1f),
+                                )
+                                RadioButton(
+                                    selected = selected,
+                                    onClick = { themeActions.setMode(mode) },
+                                    colors = RadioButtonDefaults.colors(
+                                        selectedColor = MaterialTheme.colorScheme.primary,
+                                        unselectedColor = MaterialTheme.colorScheme.outline,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             SettingsGroup(title = stringResource(Res.string.theme_color)) {
-                ThemeCard(SettingsCardPosition.FIRST) {
-                    CustomThemeSwitchRow(
-                        checked = isCustom,
-                        onCheckedChange = { checked ->
-                            themeActions.setSource(if (checked) ThemeSource.CUSTOM else ThemeSource.SYSTEM)
+                SettingsCard(SettingsCardPosition.SINGLE) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        val circles: List<@Composable () -> Unit> = buildList {
+                            add {
+                                RainbowCircle(
+                                    selected = !isCustom,
+                                    onClick = { themeActions.setSource(ThemeSource.SYSTEM) },
+                                )
+                            }
+                            PresetSeeds.forEach { (_, argb) ->
+                                add {
+                                    SeedCircle(
+                                        argb = argb,
+                                        selected = isCustom && theme.seedArgb == argb,
+                                        onClick = {
+                                            themeActions.setSeed(argb)
+                                            themeActions.setSource(ThemeSource.CUSTOM)
+                                        },
+                                    )
+                                }
+                            }
+                            add {
+                                ActionCircle(
+                                    selected = isCustom &&
+                                        PresetSeeds.none { it.second == theme.seedArgb },
+                                    onClick = { seedPickerOpen = true },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Add,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            add {
+                                ActionCircle(
+                                    selected = false,
+                                    onClick = {
+                                        themeActions.setSeed(BlueSeedArgb)
+                                        themeActions.setSource(ThemeSource.CUSTOM)
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Filled.Undo,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        circles.chunked(6).forEach { rowItems ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                rowItems.forEach { it() }
+                                repeat(6 - rowItems.size) {
+                                    Spacer(Modifier.size(44.dp))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsGroup(title = null) {
+                SettingsCard(SettingsCardPosition.FIRST) {
+                    val styleLabels = PaletteStyles.map { stringResource(it.second) } +
+                        stringResource(Res.string.theme_style_texture)
+                    val styleIndex = if (styleExtra == StyleExtraTexture) {
+                        styleLabels.lastIndex
+                    } else {
+                        PaletteStyles.indexOfFirst { it.first == theme.style }.coerceAtLeast(0)
+                    }
+                    ValueMenuRow(
+                        title = stringResource(Res.string.theme_palette_style),
+                        subtitle = stringResource(Res.string.theme_custom_only_hint),
+                        value = styleLabels[styleIndex],
+                        options = styleLabels,
+                        selectedIndex = styleIndex,
+                        enabled = isCustom,
+                        onSelect = { index ->
+                            if (index == styleLabels.lastIndex) {
+                                styleExtra = StyleExtraTexture
+                                KV.put(KVKeys.THEME_STYLE_EXTRA, StyleExtraTexture)
+                            } else {
+                                styleExtra = ""
+                                KV.put(KVKeys.THEME_STYLE_EXTRA, "")
+                                themeActions.setStyle(PaletteStyles[index].first)
+                            }
                         },
                     )
                 }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
+                SettingsCard(SettingsCardPosition.LAST) {
+                    ValueMenuRow(
+                        title = stringResource(Res.string.theme_color_spec),
+                        subtitle = stringResource(Res.string.theme_custom_only_hint),
+                        value = colorSpec,
+                        options = ColorSpecs,
+                        selectedIndex = ColorSpecs.indexOf(colorSpec).coerceAtLeast(0),
+                        enabled = isCustom,
+                        onSelect = { index ->
+                            colorSpec = ColorSpecs[index]
+                            KV.put(KVKeys.THEME_COLOR_SPEC, colorSpec)
+                        },
+                    )
+                }
+            }
+
+            SettingsGroup(title = null) {
+                SettingsCard(SettingsCardPosition.SINGLE) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.theme_pure_black),
                         checked = theme.pureBlack,
                         onCheckedChange = themeActions.setPureBlack,
-                    )
-                }
-                ThemeCard(SettingsCardPosition.MIDDLE) {
-                    ThemeModeRow(
-                        currentMode = theme.mode,
-                        onModeSelected = themeActions.setMode,
-                    )
-                }
-                ThemeCard(SettingsCardPosition.MIDDLE, enabled = isCustom) {
-                    PresetSeedsRow(
-                        currentSeed = theme.seedArgb,
-                        style = theme.style,
-                        enabled = isCustom,
-                        onSeedSelected = themeActions.setSeed,
-                    )
-                }
-                ThemeCard(SettingsCardPosition.MIDDLE, enabled = isCustom) {
-                    CustomSeedRow(
-                        seedArgb = theme.seedArgb,
-                        enabled = isCustom,
-                        onClick = { seedPickerOpen = true },
-                    )
-                }
-                ThemeCard(SettingsCardPosition.LAST, enabled = isCustom) {
-                    VariantSelectorRow(
-                        currentStyle = theme.style,
-                        enabled = isCustom,
-                        onStyleSelected = themeActions.setStyle,
                     )
                 }
             }
@@ -256,10 +410,11 @@ fun ThemeSettingsScreen(
                 }
             }
 
+
             Spacer(Modifier.height(36.dp))
         }
         CollapsingTitleOverlay(
-            title = stringResource(Res.string.settings_theme),
+            title = stringResource(Res.string.settings_appearance),
             onNavigateBack = onNavigateBack,
             collapse = collapse,
         )
@@ -269,9 +424,173 @@ fun ThemeSettingsScreen(
         ThemeColorPickerSheet(
             title = stringResource(Res.string.theme_custom_color),
             initialColor = theme.seedArgb,
-            onConfirm = themeActions.setSeed,
+            onConfirm = { argb ->
+                themeActions.setSeed(argb)
+                themeActions.setSource(ThemeSource.CUSTOM)
+            },
             onDismiss = { seedPickerOpen = false },
         )
+    }
+}
+
+@Composable
+private fun CircleRing(selected: Boolean, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .then(
+                if (selected) {
+                    Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                } else {
+                    Modifier
+                }
+            )
+            .padding(4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun SeedCircle(argb: Int, selected: Boolean, onClick: () -> Unit) {
+    CircleRing(selected) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(Color(argb))
+                .clickable(onClick = onClick),
+        )
+    }
+}
+
+@Composable
+private fun RainbowCircle(selected: Boolean, onClick: () -> Unit) {
+    CircleRing(selected) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(
+                    Brush.sweepGradient(
+                        listOf(
+                            Color(0xFFD02020), Color(0xFFE07A00), Color(0xFFB08000),
+                            Color(0xFF208040), Color(0xFF008080), Color(0xFF1B6EF3),
+                            Color(0xFF6750A4), Color(0xFFB04080), Color(0xFFD02020),
+                        )
+                    )
+                )
+                .clickable(onClick = onClick),
+        )
+    }
+}
+
+@Composable
+private fun ActionCircle(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: @Composable () -> Unit,
+) {
+    CircleRing(selected) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            icon()
+        }
+    }
+}
+
+@Composable
+private fun ValueMenuRow(
+    title: String,
+    subtitle: String,
+    value: String,
+    options: List<String>,
+    selectedIndex: Int,
+    enabled: Boolean,
+    onSelect: (Int) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha))) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = enabled) { expanded = true }
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(
+                imageVector = Icons.Filled.UnfoldMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(20.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 320.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 8.dp),
+            ) {
+                options.forEachIndexed { index, option ->
+                    val selected = index == selectedIndex
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = option,
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelect(index)
+                        },
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (selected) {
+                                    MaterialTheme.colorScheme.primaryContainer
+                                } else {
+                                    Color.Transparent
+                                }
+                            ),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -294,24 +613,6 @@ private fun ThemeCard(
         ) {
             content()
         }
-    }
-}
-
-@Composable
-private fun CustomThemeSwitchRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RowLeadingIcon(Res.drawable.ic_theme_custom, enabled = true)
-        Text(
-            text = stringResource(Res.string.theme_custom_theme),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(16.dp))
-        SettingsSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -368,231 +669,3 @@ private fun GlassSliderRow(
     }
 }
 
-@Composable
-private fun ThemeModeRow(currentMode: Int, onModeSelected: (Int) -> Unit) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(Res.string.theme_mode),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(8.dp))
-        CapsuleSegmentedButton(
-            options = listOf(
-                SegmentOption(
-                    label = stringResource(Res.string.theme_mode_auto),
-                    value = ThemeMode.FOLLOW_SYSTEM,
-                    iconPainter = painterResource(Res.drawable.ic_brightness_auto),
-                ),
-                SegmentOption(
-                    label = stringResource(Res.string.theme_mode_light),
-                    value = ThemeMode.LIGHT,
-                    iconPainter = painterResource(Res.drawable.ic_light_mode),
-                ),
-                SegmentOption(
-                    label = stringResource(Res.string.theme_mode_dark),
-                    value = ThemeMode.DARK,
-                    iconPainter = painterResource(Res.drawable.ic_dark_mode),
-                ),
-            ),
-            selectedValue = currentMode,
-            onOptionSelected = onModeSelected,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun CustomSeedRow(seedArgb: Int, enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.theme_custom_color),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(16.dp))
-        val seedShape = MaterialTheme.shapes.small
-        Surface(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(seedShape)
-                .clickable(enabled = enabled, onClick = onClick),
-            shape = seedShape,
-            color = Color(seedArgb),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        ) {}
-    }
-}
-
-@Composable
-private fun VariantSelectorRow(
-    currentStyle: PaletteStyle,
-    enabled: Boolean,
-    onStyleSelected: (PaletteStyle) -> Unit,
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(Res.string.theme_palette_style),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(8.dp))
-        val styleScroll = rememberScrollState()
-        CapsuleSegmentedButton(
-            options = PaletteStyles.map { (style, labelRes) ->
-                SegmentOption(label = stringResource(labelRes), value = style)
-            },
-            selectedValue = currentStyle,
-            onOptionSelected = onStyleSelected,
-            style = SegmentStyle.Connected,
-            equalWidth = false,
-            enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(styleScroll)
-                .mouseDragScroll(styleScroll),
-        )
-    }
-}
-
-@Composable
-private fun PresetSeedsRow(
-    currentSeed: Int,
-    style: PaletteStyle,
-    enabled: Boolean,
-    onSeedSelected: (Int) -> Unit,
-) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val wideColumnsMinWidth = PresetSeedMinCardWidth * PresetSeedWideColumns +
-            PresetSeedCardSpacing * (PresetSeedWideColumns - 1)
-        val columns =
-            if (maxWidth >= wideColumnsMinWidth) PresetSeedWideColumns
-            else PresetSeedNarrowColumns
-        Column {
-            PresetSeeds.chunked(columns).forEachIndexed { rowIndex, rowItems ->
-                if (rowIndex > 0) Spacer(Modifier.height(PresetSeedCardSpacing))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(PresetSeedCardSpacing),
-                ) {
-                    rowItems.forEach { (nameRes, argb) ->
-                        key(argb, style) {
-                            PresetSeedCard(
-                                nameRes = nameRes,
-                                seedArgb = argb,
-                                selected = currentSeed == argb,
-                                style = style,
-                                enabled = enabled,
-                                onClick = { onSeedSelected(argb) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                    repeat(columns - rowItems.size) {
-                        Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PresetSeedCard(
-    nameRes: StringResource,
-    seedArgb: Int,
-    selected: Boolean,
-    style: PaletteStyle,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val previewScheme by produceState(
-        initialValue = MaterialTheme.colorScheme,
-        key1 = seedArgb,
-        key2 = style,
-    ) {
-        value = previewThemeScheme(seedArgb, style)
-    }
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val cardShape = RoundedCornerShape(16.dp)
-    Surface(
-        modifier = modifier
-            .aspectRatio(1f)
-            .clip(cardShape)
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = cardShape,
-        color = previewScheme.surfaceContainer,
-        border = BorderStroke(2.dp, borderColor),
-    ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            val unit = maxWidth
-            val barHeight = unit * 0.14f
-            val gap = unit * 0.05f
-            val blockCorner = unit * 0.04f
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(unit * 0.08f),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .fillMaxWidth(0.6f)
-                        .height(barHeight)
-                        .background(previewScheme.primary, RoundedCornerShape(barHeight / 2)),
-                )
-                if (selected) {
-                    Surface(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(unit * 0.25f),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(unit * 0.04f),
-                        )
-                    }
-                }
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth(),
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(barHeight)
-                                .background(previewScheme.secondary, RoundedCornerShape(blockCorner)),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(barHeight)
-                                .background(previewScheme.tertiary, RoundedCornerShape(blockCorner)),
-                        )
-                    }
-                    Spacer(Modifier.height(gap))
-                    Text(
-                        text = stringResource(nameRes),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = previewScheme.onSurface,
-                        maxLines = 1,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-    }
-}

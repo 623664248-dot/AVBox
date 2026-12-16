@@ -55,6 +55,8 @@ class KVKeySpec : KVDecoder.TypeRegistry {
             register(KVKeys.REMOTE_TVBOX, "")
             register(KVKeys.DANMU_API, "")
             register(KVKeys.THEME_PALETTE_STYLE, "")
+            register(KVKeys.THEME_COLOR_SPEC, "")
+            register(KVKeys.THEME_STYLE_EXTRA, "")
             register(KVKeys.PICTURE_PRESET, "")
             register(KVKeys.ANIME4K_TIER, "")
             register(KVKeys.ANIME4K_SHARPEN, 1.0f)
