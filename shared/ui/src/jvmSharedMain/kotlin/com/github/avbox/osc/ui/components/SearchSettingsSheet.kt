@@ -128,12 +128,12 @@ fun SearchSettingsSheet(
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 10.dp),
                 )
-                // 与精准搜索卡片同宽、同高（64dp）、同全圆角胶囊形。
+                // 与精准搜索卡片同宽、同高（48dp）、同全圆角胶囊形。
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
-                        .height(64.dp)
+                        .height(48.dp)
                         .background(
                             color = if (dark) scheme.surfaceContainerHighest else SegmentBarLight,
                             shape = CapsuleShape,
@@ -164,7 +164,7 @@ fun SearchSettingsSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 20.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -319,7 +319,7 @@ private fun PosterSegment(
         onClick = onClick,
         shape = CapsuleShape,
         color = if (selected) cardColor else Color.Transparent,
-        // 填满分段条高度（64dp 减上下各 4dp 内边距），文字居中。
+        // 填满分段条高度（48dp 减上下各 4dp 内边距 = 40dp），文字居中。
         modifier = modifier.fillMaxHeight(),
     ) {
         Box(
