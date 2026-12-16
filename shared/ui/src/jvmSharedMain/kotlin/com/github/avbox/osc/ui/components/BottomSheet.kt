@@ -82,6 +82,7 @@ fun AVBoxBottomSheet(
     slideFromEnd: Boolean = LocalSheetSlideFromEnd.current,
     endMaxWidth: Dp = Dp.Unspecified,
     maxHeightFraction: Float = SheetMaxHeightFraction,
+    floating: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     OverlayRequest(
@@ -94,6 +95,7 @@ fun AVBoxBottomSheet(
         variant = if (slideFromEnd) SheetVariant.END else SheetVariant.BOTTOM,
         endMaxWidth = endMaxWidth,
         maxHeightFraction = maxHeightFraction,
+        floating = floating,
         content = content,
     )
 }
@@ -110,6 +112,7 @@ fun OverlayRequest(
     dismissible: Boolean = true,
     endMaxWidth: Dp = Dp.Unspecified,
     maxHeightFraction: Float = SheetMaxHeightFraction,
+    floating: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val resolvedEndMaxWidth = resolveEndMaxWidth(endMaxWidth)
@@ -126,6 +129,7 @@ fun OverlayRequest(
             dismissible = dismissible,
             endMaxWidth = resolvedEndMaxWidth,
             maxHeightFraction = maxHeightFraction,
+            floating = floating,
             content = content,
         )
     } else {
@@ -134,7 +138,7 @@ fun OverlayRequest(
             host.submit(
                 SheetRequest(
                     id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
-                    dismissible, resolvedEndMaxWidth, maxHeightFraction, content,
+                    dismissible, resolvedEndMaxWidth, maxHeightFraction, floating, content,
                 ),
             )
         }
@@ -235,6 +239,7 @@ class SheetRequest(
     val dismissible: Boolean,
     val endMaxWidth: Dp,
     val maxHeightFraction: Float,
+    val floating: Boolean,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
@@ -304,6 +309,7 @@ fun SheetHost(state: SheetHostState) {
                 dismissible = req.dismissible,
                 endMaxWidth = req.endMaxWidth,
                 maxHeightFraction = req.maxHeightFraction,
+                floating = req.floating,
                 externallyClosing = state.closing,
                 onPanelCollapse = state::updatePanelCollapse,
                 onClosed = { state.drop(req.id) },
@@ -343,6 +349,7 @@ private fun SheetOverlay(
     dismissible: Boolean = true,
     endMaxWidth: Dp = SheetMaxWidth,
     maxHeightFraction: Float = SheetMaxHeightFraction,
+    floating: Boolean = false,
     externallyClosing: Boolean = false,
     onPanelCollapse: (Float) -> Unit = {},
     onClosed: () -> Unit = {},
@@ -423,6 +430,7 @@ private fun SheetOverlay(
         headerContent = headerContent,
         endMaxWidth = endMaxWidth,
         maxHeightFraction = maxHeightFraction,
+        floating = floating,
         content = content,
     )
 }
@@ -445,6 +453,7 @@ private fun SheetSurface(
     headerContent: (@Composable () -> Unit)? = null,
     endMaxWidth: Dp = SheetMaxWidth,
     maxHeightFraction: Float = SheetMaxHeightFraction,
+    floating: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val centered = variant == SheetVariant.CENTER
@@ -498,6 +507,13 @@ private fun SheetSurface(
                     .fillMaxWidth()
                     .fillMaxHeight()
 
+                floating -> Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 24.dp)
+                    .widthIn(max = SheetMaxWidth)
+                    .fillMaxWidth()
+                    .heightIn(max = panelMaxHeight)
+
                 else -> Modifier
                     .widthIn(max = SheetMaxWidth)
                     .fillMaxWidth()
@@ -525,6 +541,7 @@ private fun SheetSurface(
                 shape = when {
                     centered -> ContinuousDialog
                     fromEnd -> ContinuousSheetStart
+                    floating -> androidx.compose.foundation.shape.RoundedCornerShape(32.dp)
                     else -> ContinuousSheetTop
                 },
                 color = containerColor ?: MaterialTheme.colorScheme.surfaceContainer,
@@ -556,7 +573,7 @@ private fun SheetSurface(
                                     },
                                 ),
                             ) {
-                                if (!fromEnd) {
+                                if (!fromEnd && !floating) {
                                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                         BottomSheetDefaults.DragHandle()
                                     }

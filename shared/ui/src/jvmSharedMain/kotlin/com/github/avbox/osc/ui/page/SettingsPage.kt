@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -617,15 +616,17 @@ private fun CustomImageSheet(
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
         isScrollable = false,
-        maxHeightFraction = 0.85f,
+        maxHeightFraction = 0.6f,
+        floating = true,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         val dismiss = LocalSheetDismiss.current
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 24.dp)
+                .padding(top = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -638,14 +639,14 @@ private fun CustomImageSheet(
                 ) {
                     Text(
                         text = stringResource(Res.string.common_cancel),
-                        fontSize = 16.sp,
+                        fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
                 Text(
                     text = stringResource(Res.string.settings_custom_image),
-                    fontSize = 20.sp,
+                    fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f),
@@ -655,7 +656,7 @@ private fun CustomImageSheet(
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.cardContainer,
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .clickable {
                             actions.pickCustomImage { bitmap ->
                                 if (bitmap != null) {
@@ -671,7 +672,7 @@ private fun CustomImageSheet(
                             painter = painterResource(Res.drawable.ic_file_choose),
                             contentDescription = stringResource(Res.string.settings_custom_image),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(22.dp),
                         )
                     }
                 }
@@ -682,7 +683,7 @@ private fun CustomImageSheet(
                 color = MaterialTheme.colorScheme.cardContainer,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(1.15f),
+                    .height(200.dp),
             ) {
                 val image = preview
                 if (image != null) {
@@ -702,13 +703,13 @@ private fun CustomImageSheet(
                             painter = painterResource(Res.drawable.ic_file_choose),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(56.dp),
+                            modifier = Modifier.size(48.dp),
                         )
                         Text(
                             text = stringResource(Res.string.settings_custom_image_hint),
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 16.dp),
+                            modifier = Modifier.padding(top = 12.dp),
                         )
                     }
                 }
