@@ -8,6 +8,9 @@ import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModelProvider
 import com.github.avbox.osc.ui.platform.PlatformToast
 import com.github.avbox.osc.R
@@ -20,6 +23,7 @@ import com.github.avbox.osc.io.startLocalConfig
 import com.github.avbox.osc.ui.components.SheetHostScaffold
 import com.github.avbox.osc.boot.AppBootstrap
 import com.github.avbox.osc.ui.page.ConfigManageScreenHost
+import com.github.avbox.osc.ui.page.ConfigMode
 import com.github.avbox.osc.ui.page.ConfigManageViewModel
 import com.github.avbox.osc.ui.settings.AppThemeHost
 import com.github.avbox.osc.util.AppLog
@@ -29,10 +33,18 @@ import com.github.avbox.osc.util.SpiderStorageNotice
 class ConfigManageActivity : BaseActivity() {
 
     companion object {
-        fun start(context: Context) {
-            context.startActivity(Intent(context, ConfigManageActivity::class.java))
+        private const val EXTRA_MODE = "config_mode"
+
+        fun start(context: Context, mode: ConfigMode? = null) {
+            context.startActivity(
+                Intent(context, ConfigManageActivity::class.java).apply {
+                    if (mode != null) putExtra(EXTRA_MODE, mode.name)
+                },
+            )
         }
     }
+
+    private var fixedMode by mutableStateOf<ConfigMode?>(null)
 
     private val configVm by lazy {
         ViewModelProvider(this, ConfigManageViewModel.defaultFactory())[ConfigManageViewModel::class.java]
@@ -83,6 +95,7 @@ class ConfigManageActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppBootstrap.start()
+        fixedMode = intent.modeExtra()
         if (savedInstanceState == null) handleViewIntent(intent)
     }
 
@@ -96,7 +109,7 @@ class ConfigManageActivity : BaseActivity() {
         findViewById<ComposeView>(R.id.compose_view).setContent {
             AppThemeHost {
                 SheetHostScaffold {
-                    ConfigManageScreenHost(onNavigateBack = { leavePage() })
+                    ConfigManageScreenHost(onNavigateBack = { leavePage() }, fixedMode = fixedMode)
                 }
             }
         }
@@ -105,8 +118,14 @@ class ConfigManageActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        fixedMode = intent.modeExtra()
         handleViewIntent(intent)
     }
+
+    private fun Intent?.modeExtra(): ConfigMode? =
+        this?.getStringExtra(EXTRA_MODE)?.let { name ->
+            ConfigMode.entries.firstOrNull { it.name == name }
+        }
 
     private fun handleViewIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return

@@ -96,9 +96,10 @@ fun ConfigManageScreen(
     actions: ConfigManageUiActions,
     onNavigateBack: () -> Unit,
     showLive: Boolean = true,
+    fixedMode: ConfigMode? = null,
 ) {
     var rawMode by rememberSaveable { mutableStateOf(ConfigMode.Vod) }
-    val mode = if (showLive || rawMode != ConfigMode.Live) rawMode else ConfigMode.Vod
+    val mode = fixedMode ?: if (showLive || rawMode != ConfigMode.Live) rawMode else ConfigMode.Vod
     var addDialogOpen by remember { mutableStateOf(false) }
     var repoSheetOpen by remember { mutableStateOf(false) }
 
@@ -154,7 +155,14 @@ fun ConfigManageScreen(
     AppTopBarScaffold(
         titleContent = {
             Text(
-                text = stringResource(Res.string.settings_config_manage),
+                text = stringResource(
+                    when (fixedMode) {
+                        ConfigMode.Vod -> Res.string.common_vod
+                        ConfigMode.Live -> Res.string.common_live
+                        ConfigMode.Tmdb -> Res.string.common_tmdb
+                        null -> Res.string.settings_config_manage
+                    },
+                ),
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
@@ -237,7 +245,7 @@ fun ConfigManageScreen(
                     detectTapGestures(onTap = { focusManager.clearFocus() })
                 },
         ) {
-            CapsuleSegmentedButton(
+            if (fixedMode == null) CapsuleSegmentedButton(
                 options = buildList {
                     add(
                         SegmentOption(
@@ -270,6 +278,9 @@ fun ConfigManageScreen(
                     .fillMaxWidth()
                     .padding(start = 16.dp, end = 16.dp, top = topPad + 8.dp),
             )
+            if (fixedMode != null) {
+                Spacer(Modifier.height(topPad))
+            }
             val segmentSpatialSpec = motionSpatialSpec<IntOffset>()
             val segmentEffectsSpec = motionEffectsSpec<Float>()
             AnimatedContent(

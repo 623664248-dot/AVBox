@@ -9,7 +9,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.github.avbox.osc.ui.ConfigManageActivity
 
 @Composable
-fun ConfigManageScreenHost(onNavigateBack: () -> Unit) {
+fun ConfigManageScreenHost(onNavigateBack: () -> Unit, fixedMode: ConfigMode? = null) {
     val context = LocalContext.current
     val vm: ConfigManageViewModel = viewModel(factory = ConfigManageViewModel.defaultFactory())
 
@@ -67,5 +67,6 @@ fun ConfigManageScreenHost(onNavigateBack: () -> Unit) {
             },
         ),
         onNavigateBack = onNavigateBack,
+        fixedMode = fixedMode,
     )
 }

@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -56,7 +55,6 @@ fun SettingsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
     SettingsPage(
         ui = SettingsPageUi(
             versionName = versionName,
-            appIcon = painterResource(R.drawable.ic_launcher_foreground),
             cacheSizeText = state.cacheSizeText,
             defaultLoadLive = ui.defaultLoadLive,
             historyLimitLabel = historyLimitLabel,
@@ -66,7 +64,7 @@ fun SettingsPageHost(contentPadding: PaddingValues = PaddingValues(0.dp)) {
             dohIndex = ui.dohIndex,
         ),
         actions = SettingsPageActions(
-            openConfigManage = { ConfigManageActivity.start(context) },
+            openConfig = { mode -> ConfigManageActivity.start(context, mode) },
             openTheme = { PageRoute.THEME_SETTINGS.start(context) },
             openPlaySettings = { PageRoute.PLAY_SETTINGS.start(context) },
             openPreference = { PageRoute.PREFERENCE_SETTINGS.start(context) },

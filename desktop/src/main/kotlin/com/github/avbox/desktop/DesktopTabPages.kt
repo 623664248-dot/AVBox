@@ -75,7 +75,6 @@ import com.github.avbox.shared.ui.resources.common_search
 import com.github.avbox.shared.ui.resources.home_no_source
 import com.github.avbox.shared.ui.resources.home_subscription_source
 import com.github.avbox.shared.ui.resources.ic_arrow_down
-import com.github.avbox.shared.ui.resources.ic_brand_mark
 import com.github.avbox.shared.ui.resources.ic_tab_home
 import com.github.avbox.shared.ui.resources.search_settings
 import com.github.avbox.shared.ui.resources.settings_history_limit_value
@@ -250,7 +249,6 @@ internal fun DesktopSettingsPage(
         SettingsPage(
             ui = SettingsPageUi(
                 versionName = DesktopVersionName,
-                appIcon = painterResource(Res.drawable.ic_brand_mark),
                 cacheSizeText = cacheSizeText,
                 historyLimitLabel = historyLimitOptions[historyIndex],
                 historyLimitOptions = historyLimitOptions,
@@ -259,7 +257,7 @@ internal fun DesktopSettingsPage(
                 dohIndex = uiConfig.dohIndex.coerceIn(0, dohOptions.lastIndex),
             ),
             actions = SettingsPageActions(
-                openConfigManage = onOpenConfigManage,
+                openConfig = { onOpenConfigManage() },
                 openTheme = onOpenTheme,
                 openPlaySettings = onOpenPlaySettings,
                 openPreference = onOpenPreference,

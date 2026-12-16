@@ -1,11 +1,8 @@
 package com.github.avbox.osc.ui.page
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,12 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,13 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
@@ -50,15 +38,12 @@ import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsRow
 import com.github.avbox.osc.ui.platform.PlatformToast
-import com.github.avbox.osc.ui.platform.appBadgeShape
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Stable
 data class SettingsPageUi(
     val versionName: String = "",
-    val appIcon: Painter? = null,
     val cacheSizeText: String = "",
     val defaultLoadLive: Boolean = false,
     val historyLimitLabel: String = "",
@@ -70,7 +55,7 @@ data class SettingsPageUi(
 
 @Immutable
 data class SettingsPageActions(
-    val openConfigManage: () -> Unit,
+    val openConfig: (ConfigMode) -> Unit,
     val openTheme: () -> Unit,
     val openPlaySettings: () -> Unit,
     val openPreference: () -> Unit,
@@ -117,15 +102,31 @@ fun SettingsPage(
         ) {
             Spacer(Modifier.height(topPad - 20.dp))
 
-            AppInfoHeaderCard(versionName = ui.versionName, appIcon = ui.appIcon)
-
             SettingsGroup(title = null) {
                 SettingsCard(SettingsCardPosition.FIRST) {
                     SettingsRow(
-                        title = stringResource(Res.string.settings_config_manage),
-                        subtitle = stringResource(Res.string.settings_config_manage_subtitle),
-                        iconRes = Res.drawable.ic_settings_api,
-                        onClick = actions.openConfigManage,
+                        title = stringResource(Res.string.common_vod),
+                        subtitle = stringResource(Res.string.settings_config_vod_subtitle),
+                        iconRes = Res.drawable.ic_config_vod,
+                        onClick = { actions.openConfig(ConfigMode.Vod) },
+                    )
+                }
+                if (showLive) {
+                    SettingsCard(SettingsCardPosition.MIDDLE) {
+                        SettingsRow(
+                            title = stringResource(Res.string.common_live),
+                            subtitle = stringResource(Res.string.settings_config_live_subtitle),
+                            iconRes = Res.drawable.ic_config_live,
+                            onClick = { actions.openConfig(ConfigMode.Live) },
+                        )
+                    }
+                }
+                SettingsCard(SettingsCardPosition.MIDDLE) {
+                    SettingsRow(
+                        title = stringResource(Res.string.common_tmdb),
+                        subtitle = stringResource(Res.string.settings_config_tmdb_subtitle),
+                        iconRes = Res.drawable.ic_config_tmdb,
+                        onClick = { actions.openConfig(ConfigMode.Tmdb) },
                     )
                 }
                 SettingsCard(SettingsCardPosition.MIDDLE) {
@@ -261,6 +262,14 @@ fun SettingsPage(
                     )
                 }
             }
+            if (ui.versionName.isNotEmpty()) {
+                Text(
+                    text = stringResource(Res.string.settings_about_version, ui.versionName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            }
         }
     }
 
@@ -300,100 +309,6 @@ private fun AboutSheet(versionName: String, onDismiss: () -> Unit) {
 }
 
 private const val AboutSheetHeightFraction = 0.6f
-
-private val HeaderCardShape = RoundedCornerShape(32.dp)
-
-private val VersionPillShape = RoundedCornerShape(24.dp)
-
-private val AppBadgeSize = 76.dp
-
-private const val AppIconGlyphScale = 1.26f
-
-@Composable
-private fun AppInfoHeaderCard(versionName: String, appIcon: Painter?) {
-    val scheme = MaterialTheme.colorScheme
-    val contentColor = scheme.onPrimaryContainer
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(HeaderCardShape)
-            .background(scheme.primaryContainer)
-            .padding(horizontal = 20.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(AppBadgeSize)
-                    .clip(appBadgeShape())
-                    .background(scheme.surfaceBright),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (appIcon != null) {
-                    Icon(
-                        painter = appIcon,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier
-                            .size(AppBadgeSize)
-                            .scale(AppIconGlyphScale),
-                    )
-                }
-            }
-            Spacer(Modifier.width(20.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "AudioVideoBox",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = contentColor,
-                )
-                Text(
-                    text = stringResource(Res.string.settings_app_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor.copy(alpha = 0.75f),
-                )
-            }
-        }
-        VersionPill(versionText = versionName.ifEmpty { "-" })
-    }
-}
-
-@Composable
-private fun VersionPill(versionText: String) {
-    val scheme = MaterialTheme.colorScheme
-    val contentColor = scheme.onPrimaryContainer
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(VersionPillShape)
-            .background(scheme.surfaceContainerLow)
-            .padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            painter = painterResource(Res.drawable.ic_play_decode),
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(28.dp),
-        )
-        Spacer(Modifier.width(16.dp))
-        Column {
-            Text(
-                text = stringResource(Res.string.settings_app_version),
-                style = MaterialTheme.typography.bodyMedium,
-                color = contentColor.copy(alpha = 0.75f),
-            )
-            Text(
-                text = versionText,
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = 16.sp,
-                color = contentColor,
-            )
-        }
-    }
-}
 
 @Composable
 fun TextEditDialog(
