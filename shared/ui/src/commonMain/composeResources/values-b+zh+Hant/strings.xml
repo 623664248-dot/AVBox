@@ -488,6 +488,13 @@
     <string name="settings_config_live_subtitle">匯入或刪除直播訂閱源</string>
     <string name="settings_config_tmdb_subtitle">TMDB 海報與介面設定</string>
     <string name="settings_theme">主題設定</string>
+    <string name="settings_search_hint">搜尋設定</string>
+    <string name="settings_appearance">外觀設定</string>
+    <string name="settings_app_name">AudioVideoBox</string>
+    <string name="settings_version_label">版本 %1$s</string>
+    <string name="settings_custom_image">自訂圖片</string>
+    <string name="settings_custom_image_hint">點擊右上角資料夾選擇圖片</string>
+    <string name="settings_custom_image_reset">重置</string>
     <string name="settings_theme_subtitle">修改應用程式的配色和效果</string>
     <string name="settings_play">播放設定</string>
     <string name="settings_play_subtitle">播放核心和解碼方式</string>

@@ -488,6 +488,13 @@
     <string name="settings_config_live_subtitle">Import or delete live subscription sources</string>
     <string name="settings_config_tmdb_subtitle">TMDB poster and API settings</string>
     <string name="settings_theme">Theme Settings</string>
+    <string name="settings_search_hint">Search settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_app_name">AudioVideoBox</string>
+    <string name="settings_version_label">Version %1$s</string>
+    <string name="settings_custom_image">Custom image</string>
+    <string name="settings_custom_image_hint">Tap the folder at the top right to choose an image</string>
+    <string name="settings_custom_image_reset">Reset</string>
     <string name="settings_theme_subtitle">Change the app colors and effects</string>
     <string name="settings_play">Playback Settings</string>
     <string name="settings_play_subtitle">Playback engine and decoding mode</string>

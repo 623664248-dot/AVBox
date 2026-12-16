@@ -97,6 +97,13 @@
     <string name="tab_music">音樂</string>
     <string name="tab_mine">我的</string>
     <string name="tab_settings">設定</string>
+    <string name="settings_search_hint">搜尋設定</string>
+    <string name="settings_appearance">外觀設定</string>
+    <string name="settings_app_name">AudioVideoBox</string>
+    <string name="settings_version_label">版本 %1$s</string>
+    <string name="settings_custom_image">自訂圖片</string>
+    <string name="settings_custom_image_hint">點擊右上角資料夾選擇圖片</string>
+    <string name="settings_custom_image_reset">重置</string>
     <string name="following_empty">暫無追劇</string>
     <string name="window_minimize">最小化</string>
     <string name="window_maximize">最大化</string>
