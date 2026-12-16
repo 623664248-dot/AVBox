@@ -288,6 +288,10 @@
     <string name="music_next">下一首</string>
 
     <string name="search_home_poster">海報樣式</string>
+    <string name="home_poster_vertical">豎屏海報</string>
+    <string name="home_poster_horizontal">橫屏海報</string>
+    <string name="home_switch_source_here">點擊這裡換源</string>
+    <string name="home_source_type_video">影視</string>
     <string name="search_layout_horizontal">沉浸</string>
     <string name="search_layout_vertical">普通</string>
     <string name="search_result_layout_horizontal">卡片檢視</string>

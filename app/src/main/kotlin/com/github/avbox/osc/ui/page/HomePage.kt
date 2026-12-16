@@ -37,6 +37,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -78,7 +81,6 @@ import com.github.avbox.osc.bean.MovieSort
 import com.github.avbox.osc.util.SiteSearch
 import com.github.avbox.osc.ui.ConfigManageActivity
 import com.github.avbox.osc.ui.PartitionListActivity
-import com.github.avbox.osc.ui.PageRoute
 import com.github.avbox.osc.ui.uniqueLazyKeys
 import com.github.avbox.osc.ui.components.AVBoxBottomSheet
 import com.github.avbox.osc.ui.components.AVBoxOptionMenuAction
@@ -170,6 +172,8 @@ fun HomePage(
 
     var showSourceSheet by remember { mutableStateOf(false) }
     var showSearchSettings by remember { mutableStateOf(false) }
+    var showPosterMenu by remember { mutableStateOf(false) }
+    var showSourceTypes by remember { mutableStateOf(false) }
     var backdropSeed by remember { mutableStateOf<Int?>(null) }
     var backdropPic by remember { mutableStateOf("") }
     val heroBackdropEnabled = homeLayout == HomeLayout.Horizontal &&
@@ -240,7 +244,7 @@ fun HomePage(
                 }
             },
             actions = {
-                // 官方 1.4.3 顶部右侧三图标胶囊：外观 / 布局切换 / 搜索设置
+                // 官方 1.4.3 顶部右侧三图标胶囊：海报/换源菜单 / 布局切换 / 搜索设置
                 // （搜索入口在底部 dock 圆钮，顶部不再重复放放大镜）
                 Row(
                     modifier = Modifier
@@ -249,18 +253,96 @@ fun HomePage(
                         .padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(37.dp)
-                            .clickable { PageRoute.THEME_SETTINGS.start(context) },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Interests,
-                            contentDescription = stringResource(Res.string.settings_theme),
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(20.dp),
-                        )
+                    // 原版 1.4.3 第一个按钮：海报横竖 + 换源下拉菜单
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .size(37.dp)
+                                .clickable { showPosterMenu = true },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Interests,
+                                contentDescription = stringResource(Res.string.search_home_poster),
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showPosterMenu,
+                            onDismissRequest = {
+                                showPosterMenu = false
+                                showSourceTypes = false
+                            },
+                            shape = RoundedCornerShape(20.dp),
+                        ) {
+                            val selectedBlue = Color(0xFF4A90E2)
+                            listOf(
+                                HomeLayout.Vertical to Res.string.home_poster_vertical,
+                                HomeLayout.Horizontal to Res.string.home_poster_horizontal,
+                            ).forEach { (layout, labelRes) ->
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            color = if (homeLayout == layout) {
+                                                selectedBlue
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                            fontWeight = if (homeLayout == layout) {
+                                                FontWeight.SemiBold
+                                            } else {
+                                                FontWeight.Normal
+                                            },
+                                        )
+                                    },
+                                    onClick = {
+                                        vm.setHomeLayout(layout)
+                                        showPosterMenu = false
+                                        showSourceTypes = false
+                                    },
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(Res.string.home_switch_source_here)) },
+                                trailingIcon = {
+                                    Icon(
+                                        painter = painterResource(Res.drawable.ic_arrow_down),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .graphicsLayer {
+                                                rotationZ = if (showSourceTypes) 180f else 0f
+                                            },
+                                    )
+                                },
+                                onClick = { showSourceTypes = !showSourceTypes },
+                            )
+                            if (showSourceTypes) {
+                                // 现有源数据无类型区分，只有影视一种，不造假类型
+                                DropdownMenuItem(
+                                    modifier = Modifier
+                                        .padding(horizontal = 8.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(selectedBlue.copy(alpha = 0.18f)),
+                                    text = {
+                                        Text(
+                                            text = stringResource(Res.string.home_source_type_video),
+                                            color = selectedBlue,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    },
+                                    onClick = {
+                                        showPosterMenu = false
+                                        showSourceTypes = false
+                                        vm.refreshSubscribes()
+                                        showSourceSheet = true
+                                    },
+                                )
+                            }
+                        }
                     }
                     Box(
                         modifier = Modifier

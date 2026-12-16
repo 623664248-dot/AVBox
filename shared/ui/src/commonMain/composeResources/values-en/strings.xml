@@ -288,6 +288,10 @@
     <string name="music_next">Next</string>
 
     <string name="search_home_poster">Poster style</string>
+    <string name="home_poster_vertical">Portrait posters</string>
+    <string name="home_poster_horizontal">Landscape posters</string>
+    <string name="home_switch_source_here">Tap here to switch source</string>
+    <string name="home_source_type_video">Video</string>
     <string name="search_layout_horizontal">Immersive</string>
     <string name="search_layout_vertical">Standard</string>
     <string name="search_result_layout_horizontal">Card view</string>
