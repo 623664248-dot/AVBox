@@ -114,7 +114,8 @@ private fun DockSearchButton(onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(NavMetrics.SEARCH_BUTTON_DP.dp)
-            .shadow(4.dp, CircleShape)
+            // 阴影 4dp→2dp：原阴影在圆钮下方溢出约 20px，是圆钮看起来比胶囊高一截的主因
+            .shadow(2.dp, CircleShape)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
