@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.font.FontWeight
@@ -128,17 +129,17 @@ fun SearchSettingsSheet(
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 10.dp),
                 )
-                // 与精准搜索卡片同宽、同高（48dp）、同全圆角胶囊形。
+                // 与精准搜索卡片同宽、同高（40dp）、同全圆角胶囊形。
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
-                        .height(48.dp)
+                        .height(40.dp)
                         .background(
                             color = if (dark) scheme.surfaceContainerHighest else SegmentBarLight,
                             shape = CapsuleShape,
                         )
-                        .padding(4.dp),
+                        .padding(3.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     PosterSegment(
@@ -164,7 +165,7 @@ fun SearchSettingsSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 20.dp),
+                    modifier = Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -176,6 +177,7 @@ fun SearchSettingsSheet(
                     Switch(
                         checked = draftExactMatch,
                         onCheckedChange = { draftExactMatch = it },
+                        modifier = Modifier.scale(0.85f),
                     )
                 }
             }
