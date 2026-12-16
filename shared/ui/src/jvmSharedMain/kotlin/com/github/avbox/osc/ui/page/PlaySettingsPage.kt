@@ -1,9 +1,13 @@
 package com.github.avbox.osc.ui.page
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -11,12 +15,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.player.core.PlayerScale
 import com.github.avbox.osc.player.effect.anime4k.Anime4kTier
 import com.github.avbox.osc.ui.components.AVBoxAlertDialog
@@ -30,6 +40,7 @@ import com.github.avbox.osc.ui.components.SettingsOptionMenuRow
 import com.github.avbox.osc.ui.components.SettingsSliderRow
 import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.TopBarActionBox
+import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.platform.PlaySettingsPort
 import com.github.avbox.osc.ui.settings.PlaybackSettingsActions
 import com.github.avbox.osc.ui.settings.PlaybackSettingsUi
@@ -54,18 +65,27 @@ fun PlaySettingsScreen(
     var sliderCacheSize by remember(config.exoCacheSizeMb) { mutableStateOf(config.exoCacheSizeMb) }
 
     val listState = rememberScrollState()
+    // Large-title collapse (official style): no scaffold top bar; the
+    // back button and the big title float above the scrolling content.
+    // Scrolling up shrinks the title (32sp -> 20sp) and lifts it next
+    // to the back button; scrolling back to the top restores it.
     AppTopBarScaffold(
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.settings_play),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-        navigationIcon = {
-            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
-        },
-    ) { topPad, _ ->
+        collapseEnabled = false,
+        showTopBar = false,
+        topScrimEnabled = false,
+        titleContent = {},
+    ) { _, _ ->
+        val density = LocalDensity.current
+        val statusTop = with(density) {
+            statusBarInsetsIgnoringVisibility().getTop(density).toDp()
+        }
+        // 0 = expanded at rest, 1 = fully collapsed after 64dp scroll
+        val collapse by remember {
+            derivedStateOf {
+                val rangePx = with(density) { 64.dp.toPx() }
+                (listState.value / rangePx).coerceIn(0f, 1f)
+            }
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -73,7 +93,8 @@ fun PlaySettingsScreen(
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 8.dp),
         ) {
-            Spacer(Modifier.height(topPad + 8.dp))
+            // Clear the floating back row + expanded large title
+            Spacer(Modifier.height(statusTop + 120.dp))
 
             val playerTypes = PlaySettingsPort.playerTypes().sortedDescending()
             val currentPlayType = if (playerTypes.contains(config.playType)) config.playType else 2
@@ -258,6 +279,47 @@ fun PlaySettingsScreen(
 
             Spacer(Modifier.height(64.dp))
         }
+
+        // Floating header layer: gradient scrim (not a hard dock band)
+        // so content sliding under the back button / title stays
+        // readable in both themes.
+        val scrimColor = MaterialTheme.colorScheme.surfaceContainer
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(statusTop + 64.dp + (56 * (1f - collapse)).dp)
+                .background(
+                    Brush.verticalGradient(
+                        0f to scrimColor.copy(alpha = 0.95f),
+                        0.6f to scrimColor.copy(alpha = 0.75f),
+                        1f to scrimColor.copy(alpha = 0f),
+                    )
+                ),
+        )
+        Box(
+            modifier = Modifier.offset {
+                IntOffset(
+                    x = with(density) { 12.dp.roundToPx() },
+                    y = with(density) { (statusTop + 12.dp).roundToPx() },
+                )
+            },
+        ) {
+            TopBarActionBox(Res.drawable.ic_arrow_left, stringResource(Res.string.common_back), onClick = onNavigateBack)
+        }
+        Text(
+            text = stringResource(Res.string.settings_play),
+            fontSize = (32f - 12f * collapse).sp,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.offset {
+                IntOffset(
+                    // expanded: 16dp left aligned; collapsed: right of back button
+                    x = with(density) { (16f + 48f * collapse).dp.roundToPx() },
+                    // expanded below back row; collapsed lifted beside it
+                    y = with(density) { (statusTop + (64f - 46f * collapse).dp).roundToPx() },
+                )
+            },
+        )
     }
 
     if (showPrewarmWarning) {
