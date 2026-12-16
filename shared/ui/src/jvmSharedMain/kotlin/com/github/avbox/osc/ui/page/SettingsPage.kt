@@ -48,7 +48,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -345,13 +344,17 @@ fun SettingsPage(
                 }
             }
             stickyHeader(key = "search") {
-                // Stuck band: status-bar inset + 8dp + 48dp capsule + 8dp,
-                // full-width opaque page background so the title and
-                // content passing underneath are fully covered.
+                // Stuck band ends flush at the capsule's bottom edge
+                // (no shadow, no bottom padding band): cards slide
+                // directly under the capsule like the official page,
+                // with no shadow line or hard-cut gap. Background is
+                // the opaque page color once scrolling so the title
+                // and content underneath never show through; at rest
+                // it stays transparent for the title glyphs. Capsule
+                // side margins (16dp + navStart) match the group cards.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(elevation = if (searchStuck) 4.dp else 0.dp)
                         .background(
                             if (searchStuck) {
                                 MaterialTheme.colorScheme.surfaceContainer
@@ -360,13 +363,16 @@ fun SettingsPage(
                             },
                         )
                         .padding(start = 16.dp + navStart, end = 16.dp)
-                        .padding(top = statusTop + 8.dp, bottom = 8.dp),
+                        .padding(top = statusTop + 8.dp),
                 ) {
                     SettingsSearchCapsule(query = query, onQueryChange = { query = it })
                 }
             }
             item(key = "search-gap") {
-                Spacer(Modifier.height(8.dp))
+                // Rest spacing capsule -> top card (was 8dp band bottom
+                // padding + 8dp gap; now all in the scrolling gap so
+                // the stuck band leaves no empty strip under it).
+                Spacer(Modifier.height(16.dp))
             }
             item(key = "top-card") {
                 Box(modifier = Modifier.padding(start = 16.dp + navStart, end = 16.dp)) {
