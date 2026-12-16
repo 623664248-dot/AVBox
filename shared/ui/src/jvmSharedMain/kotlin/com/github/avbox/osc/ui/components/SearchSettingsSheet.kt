@@ -1,9 +1,6 @@
 package com.github.avbox.osc.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -14,14 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,36 +27,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.github.avbox.osc.bean.SourceBean
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
-import org.jetbrains.compose.resources.DrawableResource
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
-// 原版「首页和搜索」弹窗配色（浅色）：浅灰蓝底、白卡片、深蓝选中。
+// 原版「首页和搜索」弹窗配色（浅色）：浅灰蓝底、白卡片、蓝色勾选/链接。
 private val SheetBgLight = Color(0xFFEEF1F6)
 private val CardLight = Color(0xFFFFFFFF)
 private val AccentBlue = Color(0xFF2F62E8)
 private val AccentBlueDark = Color(0xFF7FA8FF)
-private val SwitchTrackOffLight = Color(0xFFD9DEE7)
-private val MarkerRingOffLight = Color(0xFFC4CAD6)
+private val SegmentBarLight = Color(0xFFE3E7EF)
 
 private val CapsuleShape = RoundedCornerShape(percent = 50)
-private val ExactCardShape = RoundedCornerShape(24.dp)
+private val CardShape = RoundedCornerShape(24.dp)
 
 @Composable
 fun SearchSettingsSheet(
@@ -92,26 +79,19 @@ fun SearchSettingsSheet(
         onDismissRequest = onDismiss,
         title = null,
         containerColor = sheetBg,
-        maxHeightFraction = 0.92f,
-        modifier = modifier.fillMaxHeight(0.92f),
+        maxHeightFraction = 0.85f,
+        modifier = modifier.fillMaxHeight(0.85f),
         headerContent = {
-            // 标题行固定不滚：左取消/右确定为蓝字无底，中标题粗体居中。
+            // 标题行固定不滚：左取消/右确定为白底胶囊黑字，中标题粗体居中。
             val dismissAnimated = LocalSheetDismiss.current
             Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             ) {
-                Text(
+                HeaderCapsule(
                     text = stringResource(Res.string.common_cancel),
-                    fontSize = 16.sp,
-                    color = accent,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) { dismissAnimated() }
-                        .padding(vertical = 6.dp),
-                )
+                    cardColor = cardColor,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                ) { dismissAnimated() }
                 Text(
                     text = stringResource(Res.string.search_home_and_search),
                     fontSize = 17.sp,
@@ -120,44 +100,48 @@ fun SearchSettingsSheet(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center),
                 )
-                Text(
+                HeaderCapsule(
                     text = stringResource(Res.string.common_confirm),
-                    fontSize = 16.sp,
-                    color = accent,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            onApplySelection(draftSelected)
-                            onExactMatchChange(draftExactMatch)
-                            if (showPosterStyle) onHomeLayoutChange(draftHomeLayout)
-                            dismissAnimated()
-                        }
-                        .padding(vertical = 6.dp),
-                )
+                    cardColor = cardColor,
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                ) {
+                    onApplySelection(draftSelected)
+                    onExactMatchChange(draftExactMatch)
+                    if (showPosterStyle) onHomeLayoutChange(draftHomeLayout)
+                    dismissAnimated()
+                }
             }
         },
     ) {
         // 标题行以下全部可滚动（sheet 内容区自带 verticalScroll）。
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             if (showPosterStyle) {
-                SectionTitle(stringResource(Res.string.search_home_poster), topPadding = 10)
+                // 「海报样式」灰字小标题 + 灰底分段条，选中白底胶囊。
+                Text(
+                    text = stringResource(Res.string.search_home_poster),
+                    fontSize = 13.sp,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .background(
+                            color = if (dark) scheme.surfaceContainerHighest else SegmentBarLight,
+                            shape = CapsuleShape,
+                        )
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    PosterCapsule(
+                    PosterSegment(
                         label = stringResource(Res.string.search_layout_horizontal),
-                        iconRes = Res.drawable.ic_layout_horizontal,
                         selected = draftHomeLayout == HomeLayout.Horizontal,
                         cardColor = cardColor,
                         modifier = Modifier.weight(1f),
                     ) { draftHomeLayout = HomeLayout.Horizontal }
-                    PosterCapsule(
+                    PosterSegment(
                         label = stringResource(Res.string.search_layout_vertical),
-                        iconRes = Res.drawable.ic_layout_vertical,
                         selected = draftHomeLayout == HomeLayout.Vertical,
                         cardColor = cardColor,
                         modifier = Modifier.weight(1f),
@@ -165,10 +149,10 @@ fun SearchSettingsSheet(
                 }
             }
 
-            // 精准搜索：白卡片行 + 原版样式开关。
+            // 精准搜索：白卡片行 + 标准开关（关闭灰）。
             Surface(
                 onClick = { draftExactMatch = !draftExactMatch },
-                shape = ExactCardShape,
+                shape = CardShape,
                 color = cardColor,
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
             ) {
@@ -182,11 +166,20 @@ fun SearchSettingsSheet(
                         color = scheme.onSurface,
                         modifier = Modifier.weight(1f),
                     )
-                    OriginalSwitch(checked = draftExactMatch, dark = dark)
+                    Switch(
+                        checked = draftExactMatch,
+                        onCheckedChange = { draftExactMatch = it },
+                    )
                 }
             }
 
-            SectionTitle(stringResource(Res.string.search_sites), topPadding = 22)
+            Text(
+                text = stringResource(Res.string.search_sites),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                modifier = Modifier.padding(top = 22.dp),
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -233,31 +226,45 @@ fun SearchSettingsSheet(
                     modifier = Modifier.padding(vertical = 12.dp),
                 )
             } else {
-                // 两列胶囊 chips：左列勾选标记在左侧，右列在右侧。
-                Column(
+                // 单列大白卡片：每行一个站点，站名完整显示，右侧蓝色方形勾选框。
+                Surface(
+                    shape = CardShape,
+                    color = cardColor,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    sources.chunked(2).forEach { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            pair.forEachIndexed { index, bean ->
-                                val key = bean.key.orEmpty()
-                                SourceChip(
-                                    name = bean.name?.takeIf { it.isNotEmpty() } ?: key,
-                                    selected = key in draftSelected,
-                                    markerOnLeft = index == 0,
-                                    cardColor = cardColor,
-                                    dark = dark,
-                                    modifier = Modifier.weight(1f),
-                                ) {
-                                    draftSelected =
-                                        if (key in draftSelected) draftSelected - key else draftSelected + key
-                                }
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        sources.forEach { bean ->
+                            val key = bean.key.orEmpty()
+                            val checked = key in draftSelected
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 44.dp)
+                                    .clickable {
+                                        draftSelected =
+                                            if (checked) draftSelected - key else draftSelected + key
+                                    }
+                                    .padding(start = 20.dp, end = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = bean.name?.takeIf { it.isNotEmpty() } ?: key,
+                                    fontSize = 15.sp,
+                                    color = scheme.onSurface,
+                                    modifier = Modifier.weight(1f).padding(vertical = 6.dp),
+                                )
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = {
+                                        draftSelected =
+                                            if (checked) draftSelected - key else draftSelected + key
+                                    },
+                                    colors = CheckboxDefaults.colors(
+                                        checkedColor = AccentBlue,
+                                        checkmarkColor = Color.White,
+                                    ),
+                                )
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -267,182 +274,55 @@ fun SearchSettingsSheet(
     }
 }
 
+/** 标题行白底胶囊按钮（取消/确定，黑字）。 */
 @Composable
-private fun SectionTitle(text: String, topPadding: Int) {
-    Text(
-        text = text,
-        fontSize = 16.sp,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(top = topPadding.dp),
-    )
-}
-
-/** 海报样式大胶囊：选中深蓝底白字带图标，未选中白底深字。 */
-@Composable
-private fun PosterCapsule(
-    label: String,
-    iconRes: DrawableResource,
-    selected: Boolean,
+private fun HeaderCapsule(
+    text: String,
     cardColor: Color,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val contentColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
-    Surface(
-        onClick = onClick,
-        shape = CapsuleShape,
-        color = if (selected) AccentBlue else cardColor,
-        modifier = modifier.height(56.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = contentColor,
-                modifier = Modifier.size(20.dp),
-            )
-            Spacer(Modifier.size(8.dp))
-            Text(
-                text = label,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-                color = contentColor,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-/** 原版开关：开启蓝底白钮带 ✓，关闭灰底白钮带 ×。 */
-@Composable
-private fun OriginalSwitch(checked: Boolean, dark: Boolean) {
-    val scheme = MaterialTheme.colorScheme
-    val trackColor = when {
-        checked -> AccentBlue
-        dark -> scheme.surfaceContainerHighest
-        else -> SwitchTrackOffLight
-    }
-    val glyphColor = if (checked) AccentBlue else scheme.onSurfaceVariant
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 23.dp else 3.dp,
-        label = "originalSwitchThumb",
-    )
-    Box(
-        modifier = Modifier
-            .size(width = 52.dp, height = 32.dp)
-            .clip(CapsuleShape)
-            .background(trackColor)
-            .semantics { role = Role.Switch },
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = thumbOffset)
-                .align(Alignment.CenterStart)
-                .size(26.dp)
-                .background(Color.White, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(modifier = Modifier.size(14.dp)) {
-                val stroke = 2.dp.toPx()
-                if (checked) {
-                    // ✓
-                    drawLine(
-                        color = glyphColor,
-                        start = Offset(size.width * 0.16f, size.height * 0.54f),
-                        end = Offset(size.width * 0.42f, size.height * 0.78f),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round,
-                    )
-                    drawLine(
-                        color = glyphColor,
-                        start = Offset(size.width * 0.42f, size.height * 0.78f),
-                        end = Offset(size.width * 0.86f, size.height * 0.24f),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round,
-                    )
-                } else {
-                    // ×
-                    drawLine(
-                        color = glyphColor,
-                        start = Offset(size.width * 0.28f, size.height * 0.28f),
-                        end = Offset(size.width * 0.72f, size.height * 0.72f),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round,
-                    )
-                    drawLine(
-                        color = glyphColor,
-                        start = Offset(size.width * 0.72f, size.height * 0.28f),
-                        end = Offset(size.width * 0.28f, size.height * 0.72f),
-                        strokeWidth = stroke,
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 站点胶囊 chip：站名居中截断，◎ 标记左列在左、右列在右，未选中空心灰圈。 */
-@Composable
-private fun SourceChip(
-    name: String,
-    selected: Boolean,
-    markerOnLeft: Boolean,
-    cardColor: Color,
-    dark: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
     Surface(
         onClick = onClick,
         shape = CapsuleShape,
         color = cardColor,
-        modifier = modifier.height(48.dp),
+        modifier = modifier,
     ) {
-        Box(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+        Text(
+            text = text,
+            fontSize = 15.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/** 海报样式分段项：选中白底胶囊深字，未选中透明（透灰底）深字。 */
+@Composable
+private fun PosterSegment(
+    label: String,
+    selected: Boolean,
+    cardColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        shape = CapsuleShape,
+        color = if (selected) cardColor else Color.Transparent,
+        modifier = modifier.height(40.dp),
+    ) {
+        Box(
+            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
-                text = name,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = scheme.onSurface,
+                text = label,
+                fontSize = 15.sp,
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .fillMaxWidth()
-                    .padding(horizontal = 38.dp),
             )
-            Box(
-                modifier = Modifier
-                    .align(if (markerOnLeft) Alignment.CenterStart else Alignment.CenterEnd)
-                    .padding(horizontal = 14.dp)
-                    .size(18.dp)
-                    .border(
-                        width = if (selected) 2.dp else 1.5.dp,
-                        color = when {
-                            selected -> AccentBlue
-                            dark -> scheme.outline
-                            else -> MarkerRingOffLight
-                        },
-                        shape = CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .background(AccentBlue, CircleShape),
-                    )
-                }
-            }
         }
     }
 }
