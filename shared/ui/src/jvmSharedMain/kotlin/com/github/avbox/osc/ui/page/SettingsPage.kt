@@ -1,5 +1,6 @@
 package com.github.avbox.osc.ui.page
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,11 +18,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldDecorator
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Close
@@ -37,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
@@ -129,6 +132,7 @@ private class SettingItem(
             keywords.contains(query, ignoreCase = true)
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SettingsPage(
     ui: SettingsPageUi,
@@ -144,7 +148,6 @@ fun SettingsPage(
     var showClearCacheDialog by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
     val cacheClearedText = stringResource(Res.string.toast_cache_cleared)
-    val listState = rememberScrollState()
 
     val groups: List<List<SettingItem>> = listOf(
         buildList {
@@ -299,31 +302,58 @@ fun SettingsPage(
             )
         },
     ) { topPad, _ ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(listState)
-                .padding(horizontal = 16.dp)
-                .padding(start = navStart, bottom = 16.dp + navBottom),
+        // topPad = status-bar inset + top-bar height. The search capsule
+        // starts right below the (collapsible) title, then sticks just under
+        // the status bar once the title has scrolled away.
+        val stickyTopPad = (topPad - 56.dp).coerceAtLeast(8.dp)
+        val headerSpacer = (topPad - 32.dp - stickyTopPad).coerceAtLeast(0.dp)
+        val listState = rememberLazyListState()
+        val searchStuck by remember {
+            derivedStateOf { listState.canScrollBackward }
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 16.dp + navBottom),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(Modifier.height(topPad - 16.dp))
-
-            SettingsSearchCapsule(query = query, onQueryChange = { query = it })
-
-            SettingsTopCard(
-                ui = ui,
-                onClick = if (ui.customImageEditable) {
-                    { customImageSheet = true }
-                } else {
-                    null
-                },
-            )
-
-            groups.forEach { group ->
+            item(key = "header-spacer") {
+                Spacer(Modifier.height(headerSpacer))
+            }
+            stickyHeader(key = "search") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(elevation = if (searchStuck) 4.dp else 0.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(start = 16.dp + navStart, end = 16.dp)
+                        .padding(top = stickyTopPad, bottom = 8.dp),
+                ) {
+                    SettingsSearchCapsule(query = query, onQueryChange = { query = it })
+                }
+            }
+            item(key = "top-card") {
+                Box(modifier = Modifier.padding(start = 16.dp + navStart, end = 16.dp)) {
+                    SettingsTopCard(
+                        ui = ui,
+                        onClick = if (ui.customImageEditable) {
+                            { customImageSheet = true }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+            groups.forEachIndexed { index, group ->
                 val visible = group.filter { it.matches(trimmedQuery) }
                 if (visible.isNotEmpty()) {
-                    SettingsGroupCard(items = visible)
+                    item(key = "group-$index") {
+                        Box(
+                            modifier = Modifier.padding(start = 16.dp + navStart, end = 16.dp),
+                        ) {
+                            SettingsGroupCard(items = visible)
+                        }
+                    }
                 }
             }
         }
