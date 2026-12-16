@@ -37,8 +37,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -57,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -66,6 +65,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -73,7 +73,10 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.avbox.osc.R
 import com.github.avbox.osc.bean.Movie
@@ -246,6 +249,7 @@ fun HomePage(
             actions = {
                 // 官方 1.4.3 顶部右侧三图标胶囊：海报/换源菜单 / 布局切换 / 搜索设置
                 // （搜索入口在底部 dock 圆钮，顶部不再重复放放大镜）
+                Box {
                 Row(
                     modifier = Modifier
                         .height(41.dp)
@@ -253,96 +257,22 @@ fun HomePage(
                         .padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // 原版 1.4.3 第一个按钮：海报横竖 + 换源下拉菜单
-                    Box {
-                        Box(
-                            modifier = Modifier
-                                .size(37.dp)
-                                .clickable { showPosterMenu = true },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Interests,
-                                contentDescription = stringResource(Res.string.search_home_poster),
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showPosterMenu,
-                            onDismissRequest = {
-                                showPosterMenu = false
-                                showSourceTypes = false
+                    // 原版 1.4.3 第一个按钮：海报横竖 + 换源菜单（右对齐双层浮层）
+                    Box(
+                        modifier = Modifier
+                            .size(37.dp)
+                            .clickable {
+                                vm.refreshSubscribes()
+                                showPosterMenu = true
                             },
-                            shape = RoundedCornerShape(20.dp),
-                        ) {
-                            val selectedBlue = Color(0xFF4A90E2)
-                            listOf(
-                                HomeLayout.Vertical to Res.string.home_poster_vertical,
-                                HomeLayout.Horizontal to Res.string.home_poster_horizontal,
-                            ).forEach { (layout, labelRes) ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(labelRes),
-                                            color = if (homeLayout == layout) {
-                                                selectedBlue
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
-                                            fontWeight = if (homeLayout == layout) {
-                                                FontWeight.SemiBold
-                                            } else {
-                                                FontWeight.Normal
-                                            },
-                                        )
-                                    },
-                                    onClick = {
-                                        vm.setHomeLayout(layout)
-                                        showPosterMenu = false
-                                        showSourceTypes = false
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.home_switch_source_here)) },
-                                trailingIcon = {
-                                    Icon(
-                                        painter = painterResource(Res.drawable.ic_arrow_down),
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .size(18.dp)
-                                            .graphicsLayer {
-                                                rotationZ = if (showSourceTypes) 180f else 0f
-                                            },
-                                    )
-                                },
-                                onClick = { showSourceTypes = !showSourceTypes },
-                            )
-                            if (showSourceTypes) {
-                                // 现有源数据无类型区分，只有影视一种，不造假类型
-                                DropdownMenuItem(
-                                    modifier = Modifier
-                                        .padding(horizontal = 8.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(selectedBlue.copy(alpha = 0.18f)),
-                                    text = {
-                                        Text(
-                                            text = stringResource(Res.string.home_source_type_video),
-                                            color = selectedBlue,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    },
-                                    onClick = {
-                                        showPosterMenu = false
-                                        showSourceTypes = false
-                                        vm.refreshSubscribes()
-                                        showSourceSheet = true
-                                    },
-                                )
-                            }
-                        }
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Interests,
+                            contentDescription = stringResource(Res.string.search_home_poster),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp),
+                        )
                     }
                     Box(
                         modifier = Modifier
@@ -378,6 +308,194 @@ fun HomePage(
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                }
+                if (showPosterMenu) {
+                    val selectedBlue = Color(0xFF4A90E2)
+                    val menuShape = RoundedCornerShape(20.dp)
+                    val menuColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    val density = LocalDensity.current
+                    val sourceListHeight = (sources.size * 48).coerceAtMost(240)
+                    val secondHeight = 48 + 16 + if (sources.isEmpty()) 72 else sourceListHeight
+                    Popup(
+                        alignment = Alignment.TopEnd,
+                        offset = IntOffset(0, with(density) { 47.dp.roundToPx() }),
+                        onDismissRequest = {
+                            showPosterMenu = false
+                            showSourceTypes = false
+                        },
+                        properties = PopupProperties(focusable = true),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(210.dp)
+                                .then(
+                                    if (showSourceTypes) {
+                                        Modifier.height((100 + secondHeight).dp)
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .width(190.dp)
+                                    .shadow(8.dp, menuShape)
+                                    .clip(menuShape)
+                                    .background(menuColor)
+                                    .padding(vertical = 8.dp),
+                            ) {
+                                listOf(
+                                    HomeLayout.Vertical to Res.string.home_poster_vertical,
+                                    HomeLayout.Horizontal to Res.string.home_poster_horizontal,
+                                ).forEach { (layout, labelRes) ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .clickable {
+                                                vm.setHomeLayout(layout)
+                                                showPosterMenu = false
+                                                showSourceTypes = false
+                                            }
+                                            .padding(horizontal = 18.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = stringResource(labelRes),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = if (homeLayout == layout) {
+                                                selectedBlue
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurface
+                                            },
+                                            fontWeight = if (homeLayout == layout) {
+                                                FontWeight.SemiBold
+                                            } else {
+                                                FontWeight.Medium
+                                            },
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .clickable { showSourceTypes = !showSourceTypes }
+                                        .padding(horizontal = 18.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(Res.string.home_switch_source_here),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Icon(
+                                        painter = painterResource(Res.drawable.ic_arrow_down),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .graphicsLayer {
+                                                rotationZ = if (showSourceTypes) 180f else 0f
+                                            },
+                                    )
+                                }
+                            }
+                            if (showSourceTypes) {
+                                // 原版：第二个小窗口叠在主菜单下半部；没源时空白，有源列源名
+                                Column(
+                                    modifier = Modifier
+                                        .align(Alignment.TopEnd)
+                                        .offset(y = 100.dp)
+                                        .width(210.dp)
+                                        .shadow(8.dp, menuShape)
+                                        .clip(menuShape)
+                                        .background(menuColor)
+                                        .padding(vertical = 8.dp),
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .clickable { showSourceTypes = false }
+                                            .padding(horizontal = 18.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Text(
+                                            text = stringResource(Res.string.home_switch_source_here),
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        Icon(
+                                            painter = painterResource(Res.drawable.ic_arrow_down),
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier
+                                                .size(18.dp)
+                                                .graphicsLayer { rotationZ = 180f },
+                                        )
+                                    }
+                                    if (sources.isEmpty()) {
+                                        Spacer(modifier = Modifier.height(72.dp))
+                                    } else {
+                                        LazyColumn(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(sourceListHeight.dp)
+                                                .padding(horizontal = 8.dp),
+                                        ) {
+                                            items(sources) { bean ->
+                                                val selected = bean.key == currentSource?.key
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(48.dp)
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .background(
+                                                            if (selected) {
+                                                                selectedBlue.copy(alpha = 0.18f)
+                                                            } else {
+                                                                Color.Transparent
+                                                            }
+                                                        )
+                                                        .clickable {
+                                                            if (!selected) vm.switchSource(bean)
+                                                            showPosterMenu = false
+                                                            showSourceTypes = false
+                                                        }
+                                                        .padding(horizontal = 12.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    Text(
+                                                        text = bean.name ?: bean.key.orEmpty(),
+                                                        style = MaterialTheme.typography.bodyLarge,
+                                                        color = if (selected) {
+                                                            selectedBlue
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                        fontWeight = if (selected) {
+                                                            FontWeight.SemiBold
+                                                        } else {
+                                                            FontWeight.Medium
+                                                        },
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 }
             },
         ) { topPad, _ ->
