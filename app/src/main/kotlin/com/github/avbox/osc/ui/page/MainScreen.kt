@@ -7,7 +7,6 @@ import android.content.Intent
 import android.os.Build
 import com.github.avbox.osc.ui.platform.PlatformBackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +14,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -87,13 +85,22 @@ import com.github.avbox.osc.ui.navbar.FloatingNavBar
 import com.github.avbox.osc.ui.navbar.GlassTabItem
 import com.github.avbox.osc.ui.navbar.NavAxis
 import com.github.avbox.osc.ui.navbar.NavMetrics
+import com.github.avbox.osc.ui.theme.LiquidGlassConfig
 import com.github.avbox.osc.ui.theme.LocalGlassConfig
+import com.github.avbox.osc.ui.theme.isSystemDarkTheme
 import com.github.avbox.osc.util.ActivityStack
 import com.github.avbox.osc.util.BootGuard
 import com.github.avbox.osc.util.HomeLayout
 import com.github.avbox.shared.ui.resources.*
+import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -108,24 +115,62 @@ private enum class AppTab(val labelRes: StringResource, val icon: DrawableResour
 }
 
 
-/** 官方 1.4.3 dock 右侧独立圆形搜索按钮：深灰圆底 + 放大镜，打开现有搜索页。 */
+/**
+ * 官方 1.4.3 dock 右侧独立圆形搜索按钮：与左侧胶囊同一种玻璃材质
+ * （drawBackdrop 参数与 FloatingNavBar 一致，仅形状换 CircleShape），打开现有搜索页。
+ */
 @Composable
-private fun DockSearchButton(onClick: () -> Unit) {
+private fun DockSearchButton(
+    backdrop: Backdrop,
+    config: LiquidGlassConfig,
+    onClick: () -> Unit,
+) {
+    val isBlurEnabled = config.navbarEnabled
+    val isLightTheme = !isSystemDarkTheme()
+    // 与 FloatingNavBar 的 containerColor 同公式：玻璃开时 surfaceContainer 半透明
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
+        alpha = if (isBlurEnabled) 0.4f * config.containerAlphaScale else 1f
+    )
     Box(
         modifier = Modifier
             .size(NavMetrics.SEARCH_BUTTON_DP.dp)
-            // 阴影 4dp→2dp：原阴影在圆钮下方溢出约 20px，是圆钮看起来比胶囊高一截的主因
-            .shadow(2.dp, CircleShape)
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { CircleShape },
+                effects = {
+                    if (isBlurEnabled) {
+                        colorControls(
+                            brightness = config.contentBrightness,
+                            contrast = config.contentContrast,
+                            saturation = config.contentSaturation,
+                        )
+                        blur(config.blurDp.dp.toPx())
+                        lens(
+                            config.distortionDp.dp.toPx(),
+                            config.distortionDp.dp.toPx(),
+                            chromaticAberration = config.dispersion,
+                        )
+                    }
+                },
+                highlight = {
+                    Highlight.Default.copy(alpha = if (isBlurEnabled) 1f else 0f)
+                },
+                shadow = {
+                    Shadow.Default.copy(
+                        color = Color.Black.copy(if (isLightTheme) 0.1f else 0.2f)
+                    )
+                },
+                onDrawSurface = { drawRect(containerColor) }
+            )
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             imageVector = Icons.Filled.Search,
             contentDescription = stringResource(Res.string.common_search),
-            tint = MaterialTheme.colorScheme.onSurface,
+            // 与胶囊未选中图标同色
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             // 放大镜约占圆钮直径 40%，与官方比例接近
             modifier = Modifier.size((NavMetrics.SEARCH_BUTTON_DP * 0.4f).dp),
         )
@@ -413,7 +458,11 @@ private fun MainContent() {
                                 onActionClick = openLive,
                             )
                             Spacer(modifier = Modifier.weight(1f))
-                            DockSearchButton(onClick = { PageRoute.SEARCH.start(context) })
+                            DockSearchButton(
+                                backdrop = liquidBackdrop,
+                                config = liquidGlassConfig,
+                                onClick = { PageRoute.SEARCH.start(context) },
+                            )
                             }
                         }
                     } else {
