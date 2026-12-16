@@ -176,7 +176,8 @@ fun HomePage(
     var showSourceSheet by remember { mutableStateOf(false) }
     var showSearchSettings by remember { mutableStateOf(false) }
     var showPosterMenu by remember { mutableStateOf(false) }
-    var showSourceTypes by remember { mutableStateOf(false) }
+    var showLineList by remember { mutableStateOf(false) }
+    var showCategoryMenu by remember { mutableStateOf(false) }
     var backdropSeed by remember { mutableStateOf<Int?>(null) }
     var backdropPic by remember { mutableStateOf("") }
     val heroBackdropEnabled = homeLayout == HomeLayout.Horizontal &&
@@ -247,7 +248,7 @@ fun HomePage(
                 }
             },
             actions = {
-                // 官方 1.4.3 顶部右侧三图标胶囊：海报/换源菜单 / 布局切换 / 搜索设置
+                // 官方 1.4.3 顶部右侧三图标胶囊：海报/换线路菜单 / 资源分类列表 / 首页和搜索弹窗
                 // （搜索入口在底部 dock 圆钮，顶部不再重复放放大镜）
                 Box {
                 Row(
@@ -257,12 +258,18 @@ fun HomePage(
                         .padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // 原版 1.4.3 第一个按钮：海报横竖 + 换源菜单（右对齐双层浮层）
+                    // 原版 1.4.3 第一个按钮：海报横竖 + 换线路菜单（右对齐双层浮层）。
+                    // 小窗口列的是当前订阅配置 sites[] 的线路（vm.sources =
+                    // ApiConfig.switchSourceBeanList()，隐藏线路除外），点选走
+                    // vm.switchSource 切当前线路；不是订阅接口切换（那是
+                    // subscribeItems / switchSubscribe），也不是搜索站点勾选
+                    // （那是 searchSources，第三个按钮弹窗里）。
                     Box(
                         modifier = Modifier
                             .size(37.dp)
                             .clickable {
                                 vm.refreshSubscribes()
+                                showCategoryMenu = false
                                 showPosterMenu = true
                             },
                         contentAlignment = Alignment.Center,
@@ -274,23 +281,20 @@ fun HomePage(
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                    // 原版 1.4.3 第二个按钮：资源分类列表（当前线路真实分类）
                     Box(
                         modifier = Modifier
                             .size(37.dp)
                             .clickable {
-                                vm.setHomeLayout(
-                                    if (homeLayout == HomeLayout.Vertical) {
-                                        HomeLayout.Horizontal
-                                    } else {
-                                        HomeLayout.Vertical
-                                    }
-                                )
+                                showPosterMenu = false
+                                showLineList = false
+                                showCategoryMenu = !showCategoryMenu
                             },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(Res.drawable.ic_apps),
-                            contentDescription = stringResource(Res.string.search_home_poster),
+                            contentDescription = stringResource(Res.string.home_all_categories),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp),
                         )
@@ -321,7 +325,7 @@ fun HomePage(
                         offset = IntOffset(0, with(density) { 47.dp.roundToPx() }),
                         onDismissRequest = {
                             showPosterMenu = false
-                            showSourceTypes = false
+                            showLineList = false
                         },
                         properties = PopupProperties(focusable = true),
                     ) {
@@ -329,7 +333,7 @@ fun HomePage(
                             modifier = Modifier
                                 .width(210.dp)
                                 .then(
-                                    if (showSourceTypes) {
+                                    if (showLineList) {
                                         Modifier.height((100 + secondHeight).dp)
                                     } else {
                                         Modifier
@@ -356,7 +360,7 @@ fun HomePage(
                                             .clickable {
                                                 vm.setHomeLayout(layout)
                                                 showPosterMenu = false
-                                                showSourceTypes = false
+                                                showLineList = false
                                             }
                                             .padding(horizontal = 18.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -381,7 +385,7 @@ fun HomePage(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(48.dp)
-                                        .clickable { showSourceTypes = !showSourceTypes }
+                                        .clickable { showLineList = !showLineList }
                                         .padding(horizontal = 18.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -399,13 +403,13 @@ fun HomePage(
                                         modifier = Modifier
                                             .size(18.dp)
                                             .graphicsLayer {
-                                                rotationZ = if (showSourceTypes) 180f else 0f
+                                                rotationZ = if (showLineList) 180f else 0f
                                             },
                                     )
                                 }
                             }
-                            if (showSourceTypes) {
-                                // 原版：第二个小窗口叠在主菜单下半部；没源时空白，有源列源名
+                            if (showLineList) {
+                                // 原版：第二个小窗口叠在主菜单下半部；没线路时空白，有线路列线路名
                                 Column(
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
@@ -420,7 +424,7 @@ fun HomePage(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(48.dp)
-                                            .clickable { showSourceTypes = false }
+                                            .clickable { showLineList = false }
                                             .padding(horizontal = 18.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
@@ -466,7 +470,7 @@ fun HomePage(
                                                         .clickable {
                                                             if (!selected) vm.switchSource(bean)
                                                             showPosterMenu = false
-                                                            showSourceTypes = false
+                                                            showLineList = false
                                                         }
                                                         .padding(horizontal = 12.dp),
                                                     verticalAlignment = Alignment.CenterVertically,
@@ -489,6 +493,76 @@ fun HomePage(
                                                     )
                                                 }
                                             }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (showCategoryMenu) {
+                    val selectedBlue = Color(0xFF4A90E2)
+                    val menuShape = RoundedCornerShape(20.dp)
+                    val menuColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    val density = LocalDensity.current
+                    Popup(
+                        alignment = Alignment.TopEnd,
+                        offset = IntOffset(0, with(density) { 47.dp.roundToPx() }),
+                        onDismissRequest = { showCategoryMenu = false },
+                        properties = PopupProperties(focusable = true),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .width(190.dp)
+                                .shadow(8.dp, menuShape)
+                                .clip(menuShape)
+                                .background(menuColor)
+                                .padding(vertical = 8.dp),
+                        ) {
+                            if (sorts.isEmpty()) {
+                                Spacer(modifier = Modifier.height(72.dp))
+                            } else {
+                                LazyColumn(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 336.dp),
+                                ) {
+                                    items(sorts) { sort ->
+                                        val selected = sort.id == activeSortId
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(48.dp)
+                                                .clickable {
+                                                    showCategoryMenu = false
+                                                    val sortId = sort.id.orEmpty()
+                                                    if (homeLayout == HomeLayout.Vertical) {
+                                                        // 竖屏（普通）首页：切到该分类页签
+                                                        vm.ensureLoaded(sortId)
+                                                    } else {
+                                                        // 横屏（沉浸）首页：与分类胶囊一致，进该分类列表页
+                                                        PartitionListActivity.startForPartition(context, sort)
+                                                    }
+                                                }
+                                                .padding(horizontal = 18.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Text(
+                                                text = sort.name ?: "",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                                color = if (selected) {
+                                                    selectedBlue
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                                fontWeight = if (selected) {
+                                                    FontWeight.SemiBold
+                                                } else {
+                                                    FontWeight.Medium
+                                                },
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
                                         }
                                     }
                                 }

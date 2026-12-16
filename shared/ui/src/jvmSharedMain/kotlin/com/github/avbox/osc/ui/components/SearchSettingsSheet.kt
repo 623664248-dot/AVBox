@@ -18,7 +18,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -65,15 +68,47 @@ fun SearchSettingsSheet(
 ) {
     val allKeys = remember(sources) { sources.map { it.key.orEmpty() }.toSet() }
 
-    val maxSheetHeight = (screenHeightDp() * 0.7f).dp
+    // 原版「首页和搜索」底部上滑弹窗：取消/确定。弹窗内先改草稿，
+    // 点「确定」才落盘保存；点「取消」、点遮罩、下滑关闭都不保存（可回滚）。
+    var draftSelected by remember { mutableStateOf(selected) }
+    var draftExactMatch by remember { mutableStateOf(exactMatch) }
+    var draftHomeLayout by remember { mutableStateOf(homeLayout) }
+
+    val maxSheetHeight = (screenHeightDp() * 0.85f).dp
 
     AVBoxBottomSheet(
         onDismissRequest = onDismiss,
-        title = stringResource(Res.string.search_settings),
+        title = null,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier.heightIn(max = maxSheetHeight),
-        headerContent = if (showPosterStyle) {
-            {
+        headerContent = {
+            val dismissAnimated = LocalSheetDismiss.current
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = { dismissAnimated() }) {
+                    Text(stringResource(Res.string.common_cancel))
+                }
+                Text(
+                    text = stringResource(Res.string.search_home_and_search),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = {
+                        onApplySelection(draftSelected)
+                        onExactMatchChange(draftExactMatch)
+                        if (showPosterStyle) onHomeLayoutChange(draftHomeLayout)
+                        dismissAnimated()
+                    },
+                ) {
+                    Text(stringResource(Res.string.common_confirm))
+                }
+            }
+            if (showPosterStyle) {
                 Text(
                     text = stringResource(Res.string.search_home_poster),
                     style = MaterialTheme.typography.titleMedium,
@@ -93,8 +128,8 @@ fun SearchSettingsSheet(
                             iconPainter = painterResource(Res.drawable.ic_layout_vertical),
                         ),
                     ),
-                    selectedValue = homeLayout,
-                    onOptionSelected = onHomeLayoutChange,
+                    selectedValue = draftHomeLayout,
+                    onOptionSelected = { draftHomeLayout = it },
                     style = SegmentStyle.Separated,
                     containerColor = MaterialTheme.colorScheme.surfaceBright,
                     pressMorph = true,
@@ -103,8 +138,6 @@ fun SearchSettingsSheet(
                         .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp),
                 )
             }
-        } else {
-            null
         },
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -116,8 +149,8 @@ fun SearchSettingsSheet(
                 ) {
                     SettingsSwitchRow(
                         title = stringResource(Res.string.search_exact),
-                        checked = exactMatch,
-                        onCheckedChange = onExactMatchChange,
+                        checked = draftExactMatch,
+                        onCheckedChange = { draftExactMatch = it },
                     )
                 }
             }
@@ -132,17 +165,17 @@ fun SearchSettingsSheet(
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = if (selected.isEmpty()) {
+                        text = if (draftSelected.isEmpty()) {
                             stringResource(Res.string.search_sites_none_hint)
                         } else {
-                            stringResource(Res.string.search_sites_selected_hint, selected.size, allKeys.size)
+                            stringResource(Res.string.search_sites_selected_hint, draftSelected.size, allKeys.size)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { onApplySelection(allKeys) }) { Text(stringResource(Res.string.common_select_all)) }
-                TextButton(onClick = { onApplySelection(allKeys - selected) }) { Text(stringResource(Res.string.common_invert_selection)) }
+                TextButton(onClick = { draftSelected = allKeys }) { Text(stringResource(Res.string.common_select_all)) }
+                TextButton(onClick = { draftSelected = allKeys - draftSelected }) { Text(stringResource(Res.string.common_invert_selection)) }
             }
             if (sources.isEmpty()) {
                 Text(
@@ -165,13 +198,12 @@ fun SearchSettingsSheet(
                             val leftKey = left.key.orEmpty()
                             SourceCard(
                                 name = left.name?.takeIf { it.isNotEmpty() } ?: leftKey,
-                                selected = leftKey in selected,
+                                selected = leftKey in draftSelected,
                                 dotOnLeft = true,
                                 shape = SourceCardShapeLeft,
                                 onClick = {
-                                    onApplySelection(
-                                        if (leftKey in selected) selected - leftKey else selected + leftKey,
-                                    )
+                                    draftSelected =
+                                        if (leftKey in draftSelected) draftSelected - leftKey else draftSelected + leftKey
                                 },
                                 modifier = Modifier.weight(1f),
                             )
@@ -180,13 +212,12 @@ fun SearchSettingsSheet(
                                 val rightKey = right.key.orEmpty()
                                 SourceCard(
                                     name = right.name?.takeIf { it.isNotEmpty() } ?: rightKey,
-                                    selected = rightKey in selected,
+                                    selected = rightKey in draftSelected,
                                     dotOnLeft = false,
                                     shape = SourceCardShapeRight,
                                     onClick = {
-                                        onApplySelection(
-                                            if (rightKey in selected) selected - rightKey else selected + rightKey,
-                                        )
+                                        draftSelected =
+                                            if (rightKey in draftSelected) draftSelected - rightKey else draftSelected + rightKey
                                     },
                                     modifier = Modifier.weight(1f),
                                 )

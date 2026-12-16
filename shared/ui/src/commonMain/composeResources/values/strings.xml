@@ -99,6 +99,7 @@
     <string name="home_all_categories">全部分类</string>
 
     <string name="search_settings">搜索设置</string>
+    <string name="search_home_and_search">首页和搜索</string>
     <string name="search_no_site">未选择搜索站点，请到首页「搜索设置」里勾选</string>
     <string name="search_history">搜索历史</string>
     <string name="search_history_clear">清空搜索历史</string>

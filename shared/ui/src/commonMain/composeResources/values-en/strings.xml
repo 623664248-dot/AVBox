@@ -99,6 +99,7 @@
     <string name="home_all_categories">All Categories</string>
 
     <string name="search_settings">Search Settings</string>
+    <string name="search_home_and_search">Home &amp; Search</string>
     <string name="search_no_site">No search sites selected. Tick them in Search Settings on the Home page</string>
     <string name="search_history">Search History</string>
     <string name="search_history_clear">Clear search history</string>

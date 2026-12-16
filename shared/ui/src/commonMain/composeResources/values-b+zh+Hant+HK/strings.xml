@@ -70,6 +70,7 @@
     <string name="search_hot_empty">暫無熱搜數據</string>
     <string name="search_site_filter_hint">過濾</string>
     <string name="search_home_poster">海報樣式</string>
+    <string name="search_home_and_search">首頁和搜尋</string>
     <string name="home_poster_vertical">豎屏海報</string>
     <string name="home_poster_horizontal">橫屏海報</string>
     <string name="home_switch_source_here">點擊這裡換源</string>
