@@ -61,12 +61,9 @@ private fun PageContent(route: PageRoute, searchTitle: String, onClose: () -> Un
             PageRoute.THEME_SETTINGS -> {
                 val vm: ThemeSettingsViewModel = viewModel()
                 val theme by vm.theme.collectAsStateWithLifecycle()
-                val glass by vm.glass.collectAsStateWithLifecycle()
                 ThemeSettingsScreen(
                     theme = theme,
                     themeActions = vm.themeActions,
-                    glass = glass,
-                    glassActions = vm.glassActions,
                     onNavigateBack = onClose,
                 )
             }

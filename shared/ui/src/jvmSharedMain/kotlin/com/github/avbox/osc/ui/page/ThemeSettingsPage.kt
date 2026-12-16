@@ -30,12 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.SliderState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,29 +46,23 @@ import androidx.compose.ui.unit.dp
 import com.github.avbox.osc.ui.components.AppTopBarScaffold
 import com.github.avbox.osc.ui.components.CollapsingTitleOverlay
 import com.github.avbox.osc.ui.components.PhoneMockupPreview
-import com.github.avbox.osc.ui.components.RowLeadingIcon
 import com.github.avbox.osc.ui.components.SettingsCard
 import com.github.avbox.osc.ui.components.SettingsCardPosition
 import com.github.avbox.osc.ui.components.SettingsGroup
 import com.github.avbox.osc.ui.components.SettingsSwitch
-import com.github.avbox.osc.ui.components.SettingsSwitchRow
 import com.github.avbox.osc.ui.components.ThemeColorPickerSheet
 import com.github.avbox.osc.ui.components.collapsingHeaderSpacerHeight
 import com.github.avbox.osc.ui.components.rememberCollapseFraction
-import com.github.avbox.osc.ui.settings.GlassSettingsActions
 import com.github.avbox.osc.ui.settings.ThemeSettingsActions
 import com.github.avbox.osc.ui.theme.BlueSeedArgb
-import com.github.avbox.osc.ui.theme.LiquidGlassConfig
 import com.github.avbox.osc.ui.theme.PaletteStyles
 import com.github.avbox.osc.ui.theme.PresetSeeds
 import com.github.avbox.osc.ui.theme.ThemeConfig
 import com.github.avbox.osc.util.KV
 import com.github.avbox.osc.util.KVKeys
-import com.github.avbox.osc.util.LiquidGlassSpec
 import com.github.avbox.osc.util.ThemeMode
 import com.github.avbox.osc.util.ThemeSource
 import com.github.avbox.shared.ui.resources.*
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
 private const val DisabledAlpha = 0.45f
@@ -86,15 +75,10 @@ private val ColorSpecs = listOf("SPEC_2026", "SPEC_2021")
 fun ThemeSettingsScreen(
     theme: ThemeConfig,
     themeActions: ThemeSettingsActions,
-    glass: LiquidGlassConfig,
-    glassActions: GlassSettingsActions,
     onNavigateBack: () -> Unit,
 ) {
     val isCustom = theme.source == ThemeSource.CUSTOM
     var seedPickerOpen by remember { mutableStateOf(false) }
-    var blurValue by remember(glass.blurDp) { mutableStateOf(glass.blurDp) }
-    var distortionValue by remember(glass.distortionDp) { mutableStateOf(glass.distortionDp) }
-    var translucencyValue by remember(glass.translucency) { mutableStateOf(glass.translucency) }
     // 色彩规范 / 质感风格：引擎暂不支持，仅保存选择（见阶段记录）
     var colorSpec by remember { mutableStateOf(KV.get(KVKeys.THEME_COLOR_SPEC, "SPEC_2026")) }
     var styleExtra by remember { mutableStateOf(KV.get(KVKeys.THEME_STYLE_EXTRA, "")) }
@@ -113,15 +97,15 @@ fun ThemeSettingsScreen(
                 .verticalScroll(listState)
                 .padding(horizontal = 16.dp)
                 .padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Spacer(Modifier.height(collapsingHeaderSpacerHeight() - 28.dp))
+            Spacer(Modifier.height(collapsingHeaderSpacerHeight() - 16.dp))
 
-            SettingsCard(SettingsCardPosition.SINGLE) {
+            SettingsCard(SettingsCardPosition.SINGLE, shape = RoundedCornerShape(28.dp)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 24.dp),
+                        .padding(vertical = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     PhoneMockupPreview()
@@ -129,11 +113,11 @@ fun ThemeSettingsScreen(
             }
 
             SettingsGroup(title = stringResource(Res.string.theme_dynamic_group)) {
-                SettingsCard(SettingsCardPosition.SINGLE) {
+                SettingsCard(SettingsCardPosition.SINGLE, shape = RoundedCornerShape(28.dp)) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -162,7 +146,7 @@ fun ThemeSettingsScreen(
             }
 
             SettingsGroup(title = stringResource(Res.string.theme_mode)) {
-                SettingsCard(SettingsCardPosition.SINGLE) {
+                SettingsCard(SettingsCardPosition.SINGLE, shape = RoundedCornerShape(28.dp)) {
                     Column(modifier = Modifier.fillMaxWidth()) {
                         val modes = listOf(
                             ThemeMode.FOLLOW_SYSTEM to Res.string.theme_mode_auto,
@@ -172,7 +156,7 @@ fun ThemeSettingsScreen(
                         modes.forEachIndexed { index, (mode, labelRes) ->
                             if (index > 0) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = 16.dp),
+                                    modifier = Modifier.padding(start = 20.dp),
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                 )
                             }
@@ -181,7 +165,7 @@ fun ThemeSettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { themeActions.setMode(mode) }
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    .padding(horizontal = 20.dp, vertical = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
@@ -209,11 +193,11 @@ fun ThemeSettingsScreen(
             }
 
             SettingsGroup(title = stringResource(Res.string.theme_color)) {
-                SettingsCard(SettingsCardPosition.SINGLE) {
+                SettingsCard(SettingsCardPosition.SINGLE, shape = RoundedCornerShape(28.dp)) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 16.dp),
+                            .padding(horizontal = 20.dp, vertical = 20.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         val circles: List<@Composable () -> Unit> = buildList {
@@ -280,7 +264,7 @@ fun ThemeSettingsScreen(
             }
 
             SettingsGroup(title = null) {
-                SettingsCard(SettingsCardPosition.FIRST) {
+                SettingsCard(SettingsCardPosition.FIRST, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomEnd = 6.dp, bottomStart = 6.dp)) {
                     val styleLabels = PaletteStyles.map { stringResource(it.second) } +
                         stringResource(Res.string.theme_style_texture)
                     val styleIndex = if (styleExtra == StyleExtraTexture) {
@@ -307,7 +291,7 @@ fun ThemeSettingsScreen(
                         },
                     )
                 }
-                SettingsCard(SettingsCardPosition.LAST) {
+                SettingsCard(SettingsCardPosition.LAST, shape = RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomEnd = 28.dp, bottomStart = 28.dp)) {
                     ValueMenuRow(
                         title = stringResource(Res.string.theme_color_spec),
                         subtitle = stringResource(Res.string.theme_custom_only_hint),
@@ -322,94 +306,6 @@ fun ThemeSettingsScreen(
                     )
                 }
             }
-
-            SettingsGroup(title = null) {
-                SettingsCard(SettingsCardPosition.SINGLE) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.theme_pure_black),
-                        checked = theme.pureBlack,
-                        onCheckedChange = themeActions.setPureBlack,
-                    )
-                }
-            }
-
-            SettingsGroup(title = stringResource(Res.string.theme_app_effects)) {
-                SettingsCard(SettingsCardPosition.FIRST) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RowLeadingIcon(Res.drawable.ic_theme_liquid_glass, enabled = true)
-                            Text(
-                                text = stringResource(Res.string.theme_liquid_glass),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                            TextButton(onClick = glassActions.restoreDefaults) {
-                                Text(stringResource(Res.string.theme_reset))
-                            }
-                        }
-                        Text(
-                            text = stringResource(Res.string.theme_liquid_glass_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.theme_nav_bar),
-                        checked = glass.navbarEnabled,
-                        onCheckedChange = glassActions.setNavbarEnabled,
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.theme_app_controls),
-                        checked = glass.controlsEnabled,
-                        onCheckedChange = glassActions.setControlsEnabled,
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    GlassSliderRow(
-                        title = stringResource(Res.string.theme_blur),
-                        value = blurValue,
-                        valueRange = LiquidGlassSpec.BLUR_RANGE,
-                        onValueChange = { blurValue = it },
-                        onValueChangeFinished = { glassActions.setBlurDp(blurValue) },
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    GlassSliderRow(
-                        title = stringResource(Res.string.theme_distortion),
-                        value = distortionValue,
-                        valueRange = LiquidGlassSpec.DISTORTION_RANGE,
-                        onValueChange = { distortionValue = it },
-                        onValueChangeFinished = { glassActions.setDistortionDp(distortionValue) },
-                    )
-                }
-                SettingsCard(SettingsCardPosition.MIDDLE) {
-                    GlassSliderRow(
-                        title = stringResource(Res.string.theme_translucency),
-                        value = translucencyValue,
-                        valueRange = LiquidGlassSpec.TRANSLUCENCY_RANGE,
-                        onValueChange = { translucencyValue = it },
-                        onValueChangeFinished = { glassActions.setTranslucency(translucencyValue) },
-                        valueText = "${(translucencyValue * 100f).roundToInt()}%",
-                    )
-                }
-                SettingsCard(SettingsCardPosition.LAST) {
-                    SettingsSwitchRow(
-                        title = stringResource(Res.string.theme_dispersion),
-                        checked = glass.dispersion,
-                        onCheckedChange = glassActions.setDispersion,
-                    )
-                }
-            }
-
 
             Spacer(Modifier.height(36.dp))
         }
@@ -522,7 +418,7 @@ private fun ValueMenuRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = enabled) { expanded = true }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -593,79 +489,3 @@ private fun ValueMenuRow(
         }
     }
 }
-
-@Composable
-private fun ThemeCard(
-    position: SettingsCardPosition,
-    enabled: Boolean = true,
-    content: @Composable () -> Unit,
-) {
-    SettingsCard(
-        position = position,
-        modifier = Modifier.then(if (enabled) Modifier else Modifier.alpha(DisabledAlpha)),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun GlassSliderRow(
-    title: String,
-    value: Float,
-    valueRange: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    valueText: String = value.roundToInt().toString(),
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            Spacer(Modifier.width(16.dp))
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ) {
-                Text(
-                    text = valueText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        val sliderState = remember(valueRange) { SliderState(value, 0, valueRange) }
-        sliderState.value = value
-        Slider(
-            state = sliderState,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            colors = SliderDefaults.colors(
-                thumbColor = MaterialTheme.colorScheme.primary,
-                activeTrackColor = MaterialTheme.colorScheme.primary,
-                inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                disabledThumbColor = MaterialTheme.colorScheme.outline,
-                disabledActiveTrackColor = MaterialTheme.colorScheme.outline,
-                disabledInactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-            ),
-        )
-    }
-}
-

@@ -9,7 +9,6 @@ import com.github.avbox.osc.data.settings.GlassSettingsStore
 import com.github.avbox.osc.data.settings.ThemeSettingsSnapshot
 import com.github.avbox.osc.data.settings.ThemeSettingsStore
 import com.github.avbox.osc.ui.page.ThemeSettingsScreen
-import com.github.avbox.osc.ui.settings.GlassSettingsActions
 import com.github.avbox.osc.ui.settings.ThemeSettingsActions
 import com.github.avbox.osc.ui.theme.AVBoxTheme
 import com.github.avbox.osc.ui.theme.LiquidGlassConfig
@@ -30,14 +29,10 @@ internal fun DesktopThemeHost(content: @Composable () -> Unit) {
 @Composable
 internal fun DesktopThemeSettingsPage(onNavigateBack: () -> Unit) {
     val theme by ThemeSettingsStore.state.collectAsState()
-    val glass by GlassSettingsStore.state.collectAsState()
     val themeActions = remember { desktopThemeSettingsActions() }
-    val glassActions = remember { desktopGlassSettingsActions() }
     ThemeSettingsScreen(
         theme = theme.toThemeConfig(),
         themeActions = themeActions,
-        glass = glass.toLiquidGlassConfig(),
-        glassActions = glassActions,
         onNavigateBack = onNavigateBack,
     )
 }
@@ -65,14 +60,4 @@ private fun desktopThemeSettingsActions(): ThemeSettingsActions = ThemeSettingsA
     setSeed = ThemeSettingsStore::setSeed,
     setStyle = { ThemeSettingsStore.setStyle(it.name) },
     setPureBlack = ThemeSettingsStore::setPureBlack,
-)
-
-private fun desktopGlassSettingsActions(): GlassSettingsActions = GlassSettingsActions(
-    setNavbarEnabled = GlassSettingsStore::setNavbarEnabled,
-    setControlsEnabled = GlassSettingsStore::setControlsEnabled,
-    setBlurDp = GlassSettingsStore::setBlurDp,
-    setDistortionDp = GlassSettingsStore::setDistortionDp,
-    setTranslucency = GlassSettingsStore::setTranslucency,
-    setDispersion = GlassSettingsStore::setDispersion,
-    restoreDefaults = GlassSettingsStore::restoreDefaults,
 )

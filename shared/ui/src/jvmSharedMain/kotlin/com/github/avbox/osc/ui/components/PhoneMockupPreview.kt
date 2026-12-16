@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.CornerSize
 import com.github.avbox.osc.ui.theme.continuousRoundedRectangle
@@ -44,7 +45,7 @@ private const val MockupHeightBudgetRatio = 0.5f
 
 const val MockupWideMinWidthDp = 600
 
-private val MockupFramePortrait = DpSize(168.dp, 308.dp)
+private val MockupFramePortrait = DpSize(152.dp, 330.dp)
 
 private val MockupFrameLandscape = DpSize(308.dp, 190.dp)
 
@@ -60,7 +61,7 @@ fun phoneMockupScale(containerWidth: Dp, screenHeightDp: Int, frame: DpSize): Fl
     return minOf(byWidth, byHeight).coerceIn(MockupMinScale, MockupMaxScale)
 }
 
-private val MockupPadding = 10.dp
+private val MockupPadding = 12.dp
 
 private val MockupCorner = 26.dp
 
@@ -76,7 +77,6 @@ private val SourcePillTextWidth = 28.dp
 
 private val SourcePillTextHeight = 5.dp
 
-private val TopCapsuleWidth = 26.dp
 
 private val TopCapsuleHeight = 16.dp
 
@@ -90,7 +90,6 @@ private val TabBarHeight = 7.dp
 
 private val TabGap = 8.dp
 
-private val TabIndicatorHeight = 2.dp
 
 private val PosterShape = RoundedCornerShape(7.dp)
 
@@ -190,10 +189,16 @@ private fun PhoneMockupBody(
                     Spacer(Modifier.weight(1f))
                     Box(
                         modifier = Modifier
-                            .width(TopCapsuleWidth)
-                            .height(TopCapsuleHeight)
+                            .size(TopCapsuleHeight)
                             .background(cardColor, CircleShape),
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(ghostColor, CircleShape),
+                        )
+                    }
                 }
                 Spacer(Modifier.height(TopGap))
                 Row(
@@ -205,28 +210,34 @@ private fun PhoneMockupBody(
                 ) {
                     Box(
                         modifier = Modifier
-                            .width(TabWidth)
-                            .height(TabBarHeight)
+                            .width(36.dp)
+                            .height(15.dp)
                             .background(scheme.primary, CircleShape),
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(TabBarHeight)
+                                .background(Color.White, CircleShape),
+                        )
+                    }
                     repeat(2) {
                         Box(
                             modifier = Modifier
-                                .width(TabWidth)
-                                .height(TabBarHeight)
-                                .background(ghostColor, CircleShape),
-                        )
+                                .width(30.dp)
+                                .height(15.dp)
+                                .background(cardColor, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(TabWidth)
+                                    .height(TabBarHeight)
+                                    .background(ghostColor, CircleShape),
+                            )
+                        }
                     }
-                }
-                Spacer(Modifier.height(1.dp))
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    Box(
-                        modifier = Modifier
-                            .width(TabWidth)
-                            .height(TabIndicatorHeight)
-                            .background(scheme.primary, CircleShape),
-                    )
-                    Spacer(Modifier.weight(1f))
                 }
                 Spacer(Modifier.height(TopGap))
                 Column(
@@ -244,7 +255,197 @@ private fun PhoneMockupBody(
                                 Box(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .aspectRatio(3f / 4f)
+                                        .aspectRatio(1f / 1.18f)
+                                        .background(cardColor, PosterShape),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(MockupPadding)
+                    .fillMaxWidth()
+                    .height(NavHeight),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(NavHeight)
+                        .shadow(NavShadow, CircleShape)
+                        .background(scheme.surfaceContainerHigh, CircleShape)
+                        .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), CircleShape)
+                        .padding(horizontal = NavInnerPadding),
+                    horizontalArrangement = Arrangement.spacedBy(NavSlotGap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(NavSlotHeight),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(NavIconSize)
+                                .background(scheme.primary, CircleShape),
+                        )
+                    }
+                    repeat(3) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(NavSlotHeight),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(NavIconSize)
+                                    .background(ghostColor, CircleShape),
+                            )
+                        }
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(NavHeight)
+                        .shadow(NavShadow, CircleShape)
+                        .background(scheme.surfaceContainerHigh, CircleShape)
+                        .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .background(ghostColor, CircleShape),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhoneMockupBody(
+    landscape: Boolean,
+    frame: DpSize,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val cardColor = scheme.cardContainer
+    val ghostColor = scheme.onSurfaceVariant.copy(alpha = 0.5f)
+    Surface(
+        modifier = modifier
+            .width(frame.width)
+            .height(frame.height),
+        shape = MockupShape,
+        color = scheme.surfaceContainer,
+        border = BorderStroke(1.dp, scheme.outlineVariant),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(MockupPadding),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .width(SourcePillWidth)
+                            .height(SourcePillHeight)
+                            .background(cardColor, CircleShape),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(5.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(SourcePillLogoSize)
+                                    .background(scheme.primary, CircleShape),
+                            )
+                            Spacer(Modifier.width(5.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(SourcePillTextWidth)
+                                    .height(SourcePillTextHeight)
+                                    .background(ghostColor, CircleShape),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        modifier = Modifier
+                            .size(TopCapsuleHeight)
+                            .background(cardColor, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(6.dp)
+                                .background(ghostColor, CircleShape),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(TopGap))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(TabRowHeight),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(TabGap),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(36.dp)
+                            .height(15.dp)
+                            .background(scheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(18.dp)
+                                .height(TabBarHeight)
+                                .background(Color.White, CircleShape),
+                        )
+                    }
+                    repeat(2) {
+                        Box(
+                            modifier = Modifier
+                                .width(30.dp)
+                                .height(15.dp)
+                                .background(cardColor, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .width(TabWidth)
+                                    .height(TabBarHeight)
+                                    .background(ghostColor, CircleShape),
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(TopGap))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(PosterRowGap),
+                ) {
+                    repeat(if (landscape) LandscapePosterRowCount else PosterRowCount) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(PosterColumnGap),
+                        ) {
+                            repeat(if (landscape) LandscapePosterColumnCount else PosterColumnCount) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .aspectRatio(1f / 1.18f)
                                         .background(cardColor, PosterShape),
                                 )
                             }
