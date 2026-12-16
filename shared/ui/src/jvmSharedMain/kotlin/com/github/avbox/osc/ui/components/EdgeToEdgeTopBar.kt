@@ -60,6 +60,7 @@ fun AppTopBarScaffold(
     navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
     collapseEnabled: Boolean = true,
+    showTopBar: Boolean = true,
     topBarStartInset: Dp = 0.dp,
     topScrimEnabled: Boolean = true,
     content: @Composable androidx.compose.foundation.layout.BoxScope.(topPadding: androidx.compose.ui.unit.Dp, bottomPadding: androidx.compose.ui.unit.Dp) -> Unit,
@@ -83,7 +84,7 @@ fun AppTopBarScaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         containerColor = containerColor,
         topBar = {
-            CompositionLocalProvider(
+            if (showTopBar) CompositionLocalProvider(
                 LocalTopBarGlassBackdrop provides glassBackdrop.takeIf { glassEnabled }
             ) {
                 TopAppBar(

@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +66,7 @@ import com.github.avbox.osc.ui.components.HoistedBasicTextField
 import com.github.avbox.osc.ui.components.LocalSheetDismiss
 import com.github.avbox.osc.ui.components.LocalSheetDismissThen
 import com.github.avbox.osc.ui.platform.PlatformToast
+import com.github.avbox.osc.ui.platform.statusBarInsetsIgnoringVisibility
 import com.github.avbox.osc.ui.theme.cardContainer
 import com.github.avbox.shared.ui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -291,22 +293,20 @@ fun SettingsPage(
     )
     val trimmedQuery = query.trim()
 
+    // No scaffold top bar: the big title lives inside the list so it
+    // scrolls under the sticky search capsule (like the official page)
+    // instead of overlaying it from the TopAppBar layer.
     AppTopBarScaffold(
         topBarStartInset = navStart,
-        titleContent = {
-            Text(
-                text = stringResource(Res.string.tab_settings),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        },
-    ) { topPad, _ ->
-        // topPad = status-bar inset + top-bar height. The search capsule
-        // starts right below the (collapsible) title, then sticks just under
-        // the status bar once the title has scrolled away.
-        val stickyTopPad = (topPad - 56.dp).coerceAtLeast(8.dp)
-        val headerSpacer = (topPad - 32.dp - stickyTopPad).coerceAtLeast(0.dp)
+        collapseEnabled = false,
+        showTopBar = false,
+        topScrimEnabled = false,
+        titleContent = {},
+    ) { _, _ ->
+        val density = LocalDensity.current
+        val statusTop = with(density) {
+            statusBarInsetsIgnoringVisibility().getTop(density).toDp()
+        }
         val listState = rememberLazyListState()
         val searchStuck by remember {
             derivedStateOf { listState.canScrollBackward }
@@ -315,22 +315,50 @@ fun SettingsPage(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 16.dp + navBottom),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item(key = "header-spacer") {
-                Spacer(Modifier.height(headerSpacer))
+            item(key = "title") {
+                // Fixed 56dp slot; the glyphs start below the status bar
+                // and may draw past the slot while at rest (the sticky
+                // band is transparent until scrolling starts, then its
+                // opaque background covers the title as it passes under).
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .padding(start = 16.dp + navStart, end = 16.dp),
+                ) {
+                    Text(
+                        text = stringResource(Res.string.tab_settings),
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(top = statusTop + 12.dp),
+                    )
+                }
             }
             stickyHeader(key = "search") {
+                // Stuck band: status-bar inset + 8dp + 48dp capsule + 8dp,
+                // full-width opaque page background so the title and
+                // content passing underneath are fully covered.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .shadow(elevation = if (searchStuck) 4.dp else 0.dp)
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .background(
+                            if (searchStuck) {
+                                MaterialTheme.colorScheme.surfaceContainer
+                            } else {
+                                Color.Transparent
+                            },
+                        )
                         .padding(start = 16.dp + navStart, end = 16.dp)
-                        .padding(top = stickyTopPad, bottom = 8.dp),
+                        .padding(top = statusTop + 8.dp, bottom = 8.dp),
                 ) {
                     SettingsSearchCapsule(query = query, onQueryChange = { query = it })
                 }
+            }
+            item(key = "search-gap") {
+                Spacer(Modifier.height(8.dp))
             }
             item(key = "top-card") {
                 Box(modifier = Modifier.padding(start = 16.dp + navStart, end = 16.dp)) {
@@ -347,6 +375,9 @@ fun SettingsPage(
             groups.forEachIndexed { index, group ->
                 val visible = group.filter { it.matches(trimmedQuery) }
                 if (visible.isNotEmpty()) {
+                    item(key = "group-gap-$index") {
+                        Spacer(Modifier.height(16.dp))
+                    }
                     item(key = "group-$index") {
                         Box(
                             modifier = Modifier.padding(start = 16.dp + navStart, end = 16.dp),
