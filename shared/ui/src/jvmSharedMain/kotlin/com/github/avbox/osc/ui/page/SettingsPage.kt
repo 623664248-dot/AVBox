@@ -39,7 +39,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -308,9 +307,6 @@ fun SettingsPage(
             statusBarInsetsIgnoringVisibility().getTop(density).toDp()
         }
         val listState = rememberLazyListState()
-        val searchStuck by remember {
-            derivedStateOf { listState.canScrollBackward }
-        }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -325,9 +321,9 @@ fun SettingsPage(
                 // only 56dp - (statusTop + 12dp) of measured height and
                 // clip the 32sp glyphs to a sliver (music.29 bug).
                 // Offset does not shrink the measured height, so the
-                // glyphs draw past the slot over the sticky band, which
-                // is transparent at rest and turns opaque once scrolling
-                // starts, covering the title as it passes under.
+                // glyphs draw past the slot under the floating capsule;
+                // the sticky container is fully transparent, so the
+                // title slides visibly past the capsule when scrolling.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -344,24 +340,16 @@ fun SettingsPage(
                 }
             }
             stickyHeader(key = "search") {
-                // Stuck band ends flush at the capsule's bottom edge
-                // (no shadow, no bottom padding band): cards slide
-                // directly under the capsule like the official page,
-                // with no shadow line or hard-cut gap. Background is
-                // the opaque page color once scrolling so the title
-                // and content underneath never show through; at rest
-                // it stays transparent for the title glyphs. Capsule
-                // side margins (16dp + navStart) match the group cards.
+                // Only the capsule itself floats (official page): the
+                // sticky container is fully transparent at rest and
+                // while scrolling -- no opaque dock band. Content and
+                // cards slide visibly around and under the capsule;
+                // only the part behind the capsule itself is covered.
+                // Capsule side margins (16dp + navStart) match the
+                // group cards.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            if (searchStuck) {
-                                MaterialTheme.colorScheme.surfaceContainer
-                            } else {
-                                Color.Transparent
-                            },
-                        )
                         .padding(start = 16.dp + navStart, end = 16.dp)
                         .padding(top = statusTop + 8.dp),
                 ) {
@@ -369,9 +357,8 @@ fun SettingsPage(
                 }
             }
             item(key = "search-gap") {
-                // Rest spacing capsule -> top card (was 8dp band bottom
-                // padding + 8dp gap; now all in the scrolling gap so
-                // the stuck band leaves no empty strip under it).
+                // Rest spacing capsule -> top card, all in the
+                // scrolling gap so nothing extra sticks with it.
                 Spacer(Modifier.height(16.dp))
             }
             item(key = "top-card") {
@@ -448,6 +435,9 @@ private fun SettingsSearchCapsule(query: String, onQueryChange: (String) -> Unit
     Surface(
         shape = RoundedCornerShape(50),
         color = MaterialTheme.colorScheme.cardContainer,
+        // Soft shadow so the single capsule reads as floating over
+        // the content sliding past it (official page).
+        shadowElevation = 6.dp,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
