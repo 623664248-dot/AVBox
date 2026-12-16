@@ -35,7 +35,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Interests
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -217,7 +217,7 @@ fun HomePage(
                                 ),
                             )
                             .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.cardContainer)
-                            .heightIn(min = 40.dp)
+                            .heightIn(min = 48.dp)
                             .clickable {
                                 vm.refreshSubscribes()
                                 showSourceSheet = true
@@ -264,36 +264,60 @@ fun HomePage(
                 }
             },
             actions = {
+                // 官方 1.4.3 顶部右侧三图标胶囊：外观 / 布局切换 / 搜索设置
+                // （搜索入口在底部 dock 圆钮，顶部不再重复放放大镜）
                 Row(
                     modifier = Modifier
-                        .height(40.dp)
-                        .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.surfaceBright),
+                        .height(48.dp)
+                        .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.surfaceBright)
+                        .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clickable { showSearchSettings = true },
+                            .size(44.dp)
+                            .clickable { PageRoute.THEME_SETTINGS.start(context) },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(Res.drawable.ic_more_vert),
-                            contentDescription = stringResource(Res.string.search_settings),
+                            imageVector = Icons.Outlined.Interests,
+                            contentDescription = stringResource(Res.string.settings_theme),
                             tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(44.dp)
                             .clickable {
-                                PageRoute.SEARCH.start(context)
+                                vm.setHomeLayout(
+                                    if (homeLayout == HomeLayout.Vertical) {
+                                        HomeLayout.Horizontal
+                                    } else {
+                                        HomeLayout.Vertical
+                                    }
+                                )
                             },
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Search,
-                            contentDescription = stringResource(Res.string.common_search),
+                            painter = painterResource(Res.drawable.ic_apps),
+                            contentDescription = stringResource(Res.string.search_home_poster),
                             tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clickable { showSearchSettings = true },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(Res.drawable.ic_filter),
+                            contentDescription = stringResource(Res.string.search_settings),
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }

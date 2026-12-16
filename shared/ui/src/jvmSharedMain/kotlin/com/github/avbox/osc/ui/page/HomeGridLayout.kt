@@ -2,7 +2,6 @@ package com.github.avbox.osc.ui.page
 
 import androidx.compose.animation.Crossfade
 import com.github.avbox.osc.ui.components.motionEffectsSpec
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,15 +31,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.ContainedLoadingIndicator
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SecondaryScrollableTabRow
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -63,6 +63,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,12 +86,6 @@ import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
 val HomeGridTabRowHeight = 52.dp
-
-private val HomeTabIndicatorInset = 16.dp
-
-private val HomeTabIndicatorHeight = 3.dp
-
-private val HomeTabWheelStep = 64.dp
 
 private val HomeFilterChipSpacing = 8.dp
 
@@ -164,7 +159,6 @@ fun HomeGridLayout(
                 .fillMaxSize()
                 .padding(top = topPadding),
         ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             HomeSortTabRow(
                 sorts = sorts,
                 selectedId = selectedSortId,
@@ -173,7 +167,6 @@ fun HomeGridLayout(
                 onFilter = { filterOpen = true },
                 startInset = navStart,
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             Crossfade(
                 targetState = selectedSortId,
                 animationSpec = motionEffectsSpec<Float>(),
@@ -385,53 +378,99 @@ private fun HomeSortTabRow(
         Spacer(modifier = Modifier.fillMaxWidth().height(HomeGridTabRowHeight))
         return
     }
+    // 官方 1.4.3 分类行：左四宫格圆钮（全部分类）+ 分类胶囊（选中浅蓝底蓝字）+ 右筛选圆钮
     val selectedIndex = sorts.indexOfFirst { it.id == selectedId }.coerceAtLeast(0)
-    val tabScrollState = rememberScrollState()
+    val chipState = rememberLazyListState()
+    LaunchedEffect(selectedIndex) {
+        chipState.animateScrollToItem(selectedIndex)
+    }
+    var showAllCategories by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(HomeGridTabRowHeight)
-            .padding(start = startInset),
+            .padding(start = startInset + 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SecondaryScrollableTabRow(
-            selectedTabIndex = selectedIndex,
+        Box {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceBright)
+                    .clickable { showAllCategories = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.GridView,
+                    contentDescription = stringResource(Res.string.home_all_categories),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            DropdownMenu(
+                expanded = showAllCategories,
+                onDismissRequest = { showAllCategories = false },
+                shape = RoundedCornerShape(20.dp),
+            ) {
+                sorts.forEach { item ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = item.name ?: "",
+                                color = if (item.id == selectedId) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                fontWeight = if (item.id == selectedId) {
+                                    FontWeight.SemiBold
+                                } else {
+                                    FontWeight.Normal
+                                },
+                            )
+                        },
+                        onClick = {
+                            showAllCategories = false
+                            onSelect(item.id.orEmpty())
+                        },
+                    )
+                }
+            }
+        }
+        LazyRow(
+            state = chipState,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
-                .horizontalWheelScroll(tabScrollState)
-                .mouseDragScroll(tabScrollState),
-            scrollState = tabScrollState,
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.primary,
-            edgePadding = 16.dp,
-            divider = {},
-            indicator = {
-                Box(
-                    modifier = Modifier
-                        .tabIndicatorOffset(selectedIndex)
-                        .fillMaxWidth()
-                        .padding(horizontal = HomeTabIndicatorInset)
-                        .height(HomeTabIndicatorHeight)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                )
-            },
+                .mouseDragScroll(chipState),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            sorts.forEach { item ->
-                Tab(
-                    selected = item.id == selectedId,
-                    onClick = { onSelect(item.id.orEmpty()) },
-                    text = {
-                        Text(
-                            text = item.name ?: "",
-                            style = MaterialTheme.typography.titleSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+            itemsIndexed(sorts, key = { index, item -> item.id ?: index.toString() }) { _, item ->
+                val selected = item.id == selectedId
+                Text(
+                    text = item.name ?: "",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
                     },
-                    selectedContentColor = MaterialTheme.colorScheme.primary,
-                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .clip(continuousCapsule())
+                        .background(
+                            if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHighest
+                            }
+                        )
+                        .clickable { onSelect(item.id.orEmpty()) }
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
                 )
             }
         }
@@ -440,6 +479,7 @@ private fun HomeSortTabRow(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceBright)
                     .clickable(onClick = onFilter),
                 contentAlignment = Alignment.Center,
             ) {
@@ -450,21 +490,6 @@ private fun HomeSortTabRow(
                     modifier = Modifier.size(22.dp),
                 )
             }
-        }
-        Spacer(Modifier.width(12.dp))
-    }
-}
-
-private fun Modifier.horizontalWheelScroll(state: ScrollState): Modifier = pointerInput(state) {
-    awaitPointerEventScope {
-        while (true) {
-            val event = awaitPointerEvent(PointerEventPass.Initial)
-            if (event.type != PointerEventType.Scroll) continue
-            val change = event.changes.firstOrNull() ?: continue
-            val delta = change.scrollDelta
-            if (delta.x != 0f || delta.y == 0f) continue
-            state.dispatchRawDelta(delta.y * HomeTabWheelStep.toPx())
-            change.consume()
         }
     }
 }
