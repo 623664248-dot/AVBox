@@ -367,7 +367,7 @@ fun FloatingNavBar(
                 .then(interactiveHighlight?.gestureModifier ?: Modifier)
                 .then(dampedDragAnimation.modifier)
                 // 官方样式无选中背景圆/指示器块：此 Box 仅保留拖拽切换手势，不绘制
-                .crossAxisSize(axis, 56.dp)
+                .crossAxisSize(axis, (NavMetrics.BAR_CROSS_DP - 8).dp)
                 .mainAxisLength(
                     axis,
                     with(density) { ((totalStridePx - 8f.dp.toPx()) / slotCount).toDp() }
@@ -477,14 +477,14 @@ private fun NavTabItem(
                 scaleX = currentScale
                 scaleY = currentScale
             },
-        verticalArrangement = Arrangement.spacedBy(1.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(0.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
             painter = painterResource(tab.iconRes),
             contentDescription = null,
             tint = iconColor,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(20.dp)
         )
         // 官方样式：全部页签文字常显
         Text(

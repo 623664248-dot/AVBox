@@ -217,18 +217,18 @@ fun HomePage(
                                 ),
                             )
                             .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.cardContainer)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 42.dp)
                             .clickable {
                                 vm.refreshSubscribes()
                                 showSourceSheet = true
                             }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val capsuleLogo = remember { ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground) }
                         Box(
                             modifier = Modifier
-                                .size(26.dp)
+                                .size(22.dp)
                                 .drawBehind {
                                     capsuleLogo?.let { drawable ->
                                         val w = size.width
@@ -243,7 +243,7 @@ fun HomePage(
                                     }
                                 },
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = currentSource?.name?.takeIf { it.isNotEmpty() } ?: stringResource(Res.string.home_subscription_source),
                             style = MaterialTheme.typography.bodyMedium,
@@ -258,7 +258,7 @@ fun HomePage(
                             painter = painterResource(Res.drawable.ic_arrow_down),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                         )
                     }
                 }
@@ -268,14 +268,14 @@ fun HomePage(
                 // （搜索入口在底部 dock 圆钮，顶部不再重复放放大镜）
                 Row(
                     modifier = Modifier
-                        .height(48.dp)
+                        .height(42.dp)
                         .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.surfaceBright)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(38.dp)
                             .clickable { PageRoute.THEME_SETTINGS.start(context) },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -283,12 +283,12 @@ fun HomePage(
                             imageVector = Icons.Outlined.Interests,
                             contentDescription = stringResource(Res.string.settings_theme),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(21.dp),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(38.dp)
                             .clickable {
                                 vm.setHomeLayout(
                                     if (homeLayout == HomeLayout.Vertical) {
@@ -304,12 +304,12 @@ fun HomePage(
                             painter = painterResource(Res.drawable.ic_apps),
                             contentDescription = stringResource(Res.string.search_home_poster),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(21.dp),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(44.dp)
+                            .size(38.dp)
                             .clickable { showSearchSettings = true },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -317,7 +317,7 @@ fun HomePage(
                             painter = painterResource(Res.drawable.ic_filter),
                             contentDescription = stringResource(Res.string.search_settings),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp),
+                            modifier = Modifier.size(21.dp),
                         )
                     }
                 }

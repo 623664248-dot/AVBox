@@ -85,7 +85,7 @@ import com.github.avbox.osc.ui.theme.continuousCapsule
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
-val HomeGridTabRowHeight = 52.dp
+val HomeGridTabRowHeight = 44.dp
 
 private val HomeFilterChipSpacing = 8.dp
 
@@ -391,12 +391,12 @@ private fun HomeSortTabRow(
             .height(HomeGridTabRowHeight)
             .padding(start = startInset + 12.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceBright)
                     .clickable { showAllCategories = true },
@@ -406,7 +406,7 @@ private fun HomeSortTabRow(
                     imageVector = Icons.Outlined.GridView,
                     contentDescription = stringResource(Res.string.home_all_categories),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(19.dp),
                 )
             }
             DropdownMenu(
@@ -444,14 +444,14 @@ private fun HomeSortTabRow(
             modifier = Modifier
                 .weight(1f)
                 .mouseDragScroll(chipState),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             itemsIndexed(sorts, key = { index, item -> item.id ?: index.toString() }) { _, item ->
                 val selected = item.id == selectedId
                 Text(
                     text = item.name ?: "",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (selected) {
                         MaterialTheme.colorScheme.primary
@@ -470,14 +470,14 @@ private fun HomeSortTabRow(
                             }
                         )
                         .clickable { onSelect(item.id.orEmpty()) }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
         }
         if (showFilter) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.surfaceBright)
                     .clickable(onClick = onFilter),
@@ -487,7 +487,7 @@ private fun HomeSortTabRow(
                     painter = painterResource(Res.drawable.ic_filter),
                     contentDescription = stringResource(Res.string.common_filter),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(19.dp),
                 )
             }
         }
