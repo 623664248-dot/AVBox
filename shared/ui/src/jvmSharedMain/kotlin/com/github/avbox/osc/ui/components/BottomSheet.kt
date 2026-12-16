@@ -81,6 +81,7 @@ fun AVBoxBottomSheet(
     headerContent: (@Composable () -> Unit)? = null,
     slideFromEnd: Boolean = LocalSheetSlideFromEnd.current,
     endMaxWidth: Dp = Dp.Unspecified,
+    maxHeightFraction: Float = SheetMaxHeightFraction,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     OverlayRequest(
@@ -92,6 +93,7 @@ fun AVBoxBottomSheet(
         headerContent = headerContent,
         variant = if (slideFromEnd) SheetVariant.END else SheetVariant.BOTTOM,
         endMaxWidth = endMaxWidth,
+        maxHeightFraction = maxHeightFraction,
         content = content,
     )
 }
@@ -107,6 +109,7 @@ fun OverlayRequest(
     variant: SheetVariant = SheetVariant.BOTTOM,
     dismissible: Boolean = true,
     endMaxWidth: Dp = Dp.Unspecified,
+    maxHeightFraction: Float = SheetMaxHeightFraction,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val resolvedEndMaxWidth = resolveEndMaxWidth(endMaxWidth)
@@ -122,6 +125,7 @@ fun OverlayRequest(
             variant = variant,
             dismissible = dismissible,
             endMaxWidth = resolvedEndMaxWidth,
+            maxHeightFraction = maxHeightFraction,
             content = content,
         )
     } else {
@@ -130,7 +134,7 @@ fun OverlayRequest(
             host.submit(
                 SheetRequest(
                     id, onDismissRequest, modifier, title, containerColor, isScrollable, headerContent, variant,
-                    dismissible, resolvedEndMaxWidth, content,
+                    dismissible, resolvedEndMaxWidth, maxHeightFraction, content,
                 ),
             )
         }
@@ -230,6 +234,7 @@ class SheetRequest(
     val variant: SheetVariant,
     val dismissible: Boolean,
     val endMaxWidth: Dp,
+    val maxHeightFraction: Float,
     val content: @Composable ColumnScope.() -> Unit,
 )
 
@@ -298,6 +303,7 @@ fun SheetHost(state: SheetHostState) {
                 variant = req.variant,
                 dismissible = req.dismissible,
                 endMaxWidth = req.endMaxWidth,
+                maxHeightFraction = req.maxHeightFraction,
                 externallyClosing = state.closing,
                 onPanelCollapse = state::updatePanelCollapse,
                 onClosed = { state.drop(req.id) },
@@ -336,6 +342,7 @@ private fun SheetOverlay(
     variant: SheetVariant = SheetVariant.BOTTOM,
     dismissible: Boolean = true,
     endMaxWidth: Dp = SheetMaxWidth,
+    maxHeightFraction: Float = SheetMaxHeightFraction,
     externallyClosing: Boolean = false,
     onPanelCollapse: (Float) -> Unit = {},
     onClosed: () -> Unit = {},
@@ -415,6 +422,7 @@ private fun SheetOverlay(
         isScrollable = isScrollable,
         headerContent = headerContent,
         endMaxWidth = endMaxWidth,
+        maxHeightFraction = maxHeightFraction,
         content = content,
     )
 }
@@ -436,6 +444,7 @@ private fun SheetSurface(
     isScrollable: Boolean = true,
     headerContent: (@Composable () -> Unit)? = null,
     endMaxWidth: Dp = SheetMaxWidth,
+    maxHeightFraction: Float = SheetMaxHeightFraction,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val centered = variant == SheetVariant.CENTER
@@ -443,7 +452,7 @@ private fun SheetSurface(
     var panelHeightPx by remember { mutableIntStateOf(0) }
     var panelWidthPx by remember { mutableIntStateOf(0) }
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val panelMaxHeight = maxHeight * SheetMaxHeightFraction
+        val panelMaxHeight = maxHeight * maxHeightFraction
         val panelMaxWidth = minOf(endMaxWidth, maxWidth * SHEET_END_WIDTH_FRACTION)
         Box(
             modifier = Modifier
