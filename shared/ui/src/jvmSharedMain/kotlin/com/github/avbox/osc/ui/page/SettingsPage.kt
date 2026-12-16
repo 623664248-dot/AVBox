@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -317,10 +318,17 @@ fun SettingsPage(
             contentPadding = PaddingValues(bottom = 16.dp + navBottom),
         ) {
             item(key = "title") {
-                // Fixed 56dp slot; the glyphs start below the status bar
-                // and may draw past the slot while at rest (the sticky
-                // band is transparent until scrolling starts, then its
-                // opaque background covers the title as it passes under).
+                // Fixed 56dp slot overlapping the sticky band's top
+                // inset: at rest the glyphs sit at statusTop + 12dp and
+                // the capsule (sticky top padding statusTop + 8dp) lands
+                // 12dp below them. The title is positioned with offset,
+                // NOT padding: padding inside the 56dp slot would leave
+                // only 56dp - (statusTop + 12dp) of measured height and
+                // clip the 32sp glyphs to a sliver (music.29 bug).
+                // Offset does not shrink the measured height, so the
+                // glyphs draw past the slot over the sticky band, which
+                // is transparent at rest and turns opaque once scrolling
+                // starts, covering the title as it passes under.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -332,7 +340,7 @@ fun SettingsPage(
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(top = statusTop + 12.dp),
+                        modifier = Modifier.offset(y = statusTop + 12.dp),
                     )
                 }
             }
