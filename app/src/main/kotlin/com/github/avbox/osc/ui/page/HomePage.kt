@@ -212,12 +212,12 @@ fun HomePage(
                                 ),
                             )
                             .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.cardContainer)
-                            .heightIn(min = 39.dp)
+                            .heightIn(min = 41.dp)
                             .clickable {
                                 vm.refreshSubscribes()
                                 showSourceSheet = true
                             }
-                            .padding(start = 14.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
+                            .padding(start = 14.dp, end = 10.dp, top = 5.5.dp, bottom = 5.5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -234,7 +234,7 @@ fun HomePage(
                             painter = painterResource(Res.drawable.ic_arrow_down),
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(17.dp),
                         )
                     }
                 }
@@ -244,14 +244,14 @@ fun HomePage(
                 // （搜索入口在底部 dock 圆钮，顶部不再重复放放大镜）
                 Row(
                     modifier = Modifier
-                        .height(39.dp)
+                        .height(41.dp)
                         .glassTopBarSurface(ContinuousCapsule, MaterialTheme.colorScheme.surfaceBright)
                         .padding(horizontal = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(35.dp)
+                            .size(37.dp)
                             .clickable { PageRoute.THEME_SETTINGS.start(context) },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -259,12 +259,12 @@ fun HomePage(
                             imageVector = Icons.Outlined.Interests,
                             contentDescription = stringResource(Res.string.settings_theme),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(35.dp)
+                            .size(37.dp)
                             .clickable {
                                 vm.setHomeLayout(
                                     if (homeLayout == HomeLayout.Vertical) {
@@ -280,12 +280,12 @@ fun HomePage(
                             painter = painterResource(Res.drawable.ic_apps),
                             contentDescription = stringResource(Res.string.search_home_poster),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .size(35.dp)
+                            .size(37.dp)
                             .clickable { showSearchSettings = true },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -293,7 +293,7 @@ fun HomePage(
                             painter = painterResource(Res.drawable.ic_filter),
                             contentDescription = stringResource(Res.string.search_settings),
                             tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
