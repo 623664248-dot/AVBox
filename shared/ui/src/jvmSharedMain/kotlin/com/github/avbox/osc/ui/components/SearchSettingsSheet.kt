@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -79,6 +81,8 @@ fun SearchSettingsSheet(
         onDismissRequest = onDismiss,
         title = null,
         containerColor = sheetBg,
+        // 原版结构：上半固定，只有站点圆角卡片内部滚动，关掉弹窗整体滚动。
+        isScrollable = false,
         maxHeightFraction = 0.85f,
         modifier = modifier.fillMaxHeight(0.85f),
         headerContent = {
@@ -113,8 +117,9 @@ fun SearchSettingsSheet(
             }
         },
     ) {
-        // 标题行以下全部可滚动（sheet 内容区自带 verticalScroll）。
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        // 固定分区：海报样式/精准搜索/搜索站点标题行固定不动，
+        // 只有下方圆角白卡片窗口内部的站点列表上下滚动（原版结构）。
+        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(horizontal = 16.dp)) {
             if (showPosterStyle) {
                 // 「海报样式」灰字小标题 + 灰底分段条，选中白底胶囊。
                 Text(
@@ -218,22 +223,25 @@ fun SearchSettingsSheet(
                 )
             }
 
-            if (sources.isEmpty()) {
-                Text(
-                    text = stringResource(Res.string.search_sites_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
-            } else {
-                // 单列大白卡片：每行一个站点，站名完整显示，右侧蓝色方形勾选框。
-                Surface(
-                    shape = CardShape,
-                    color = cardColor,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                        sources.forEach { bean ->
+            // 站点圆角白卡片窗口：占满剩余高度（与原版一致，站点少时卡片内留白），
+            // 列表在卡片内部独立滚动，圆角裁切滚动内容。
+            Surface(
+                shape = CardShape,
+                color = cardColor,
+                modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 12.dp, bottom = 16.dp),
+            ) {
+                if (sources.isEmpty()) {
+                    Text(
+                        text = stringResource(Res.string.search_sites_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().padding(vertical = 8.dp),
+                    ) {
+                        items(sources) { bean ->
                             val key = bean.key.orEmpty()
                             val checked = key in draftSelected
                             Row(
@@ -269,7 +277,6 @@ fun SearchSettingsSheet(
                     }
                 }
             }
-            Spacer(Modifier.height(28.dp))
         }
     }
 }
