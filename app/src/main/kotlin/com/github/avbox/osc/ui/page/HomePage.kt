@@ -217,7 +217,7 @@ fun HomePage(
                                 vm.refreshSubscribes()
                                 showSourceSheet = true
                             }
-                            .padding(start = 14.dp, end = 10.dp, vertical = 5.dp),
+                            .padding(start = 14.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
